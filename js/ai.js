@@ -5,11 +5,10 @@
    ========================================================== */
 const AI = (() => {
   const FALLBACK_MODELS = [
-    'gemini-flash-latest',
-    'gemini-2.5-flash',
     'gemini-2.5-flash-lite',
     'gemini-2.0-flash',
-    'gemini-1.5-flash',
+    'gemini-2.5-flash',
+    'gemini-flash-latest',
   ];
 
   let cachedModels = null;
@@ -20,8 +19,8 @@ const AI = (() => {
     heavy_cheat: { label: '🍔 Ağır Kaçamak',  color: '#ef4444', badge: 'Ağır Kaçamak (-25p)' },
   };
 
-  // Fotoğrafı canvas ile en fazla 720px ve JPEG %72 kaliteye küçült (~35-65 KB)
-  function compressImage(file, maxSide = 720, quality = 0.72) {
+  // Fotoğrafı canvas ile en fazla 560px ve JPEG %68 kaliteye küçült (~20-40 KB, çok hızlı gider)
+  function compressImage(file, maxSide = 560, quality = 0.68) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Fotoğraf okunamadı.'));
@@ -73,13 +72,18 @@ const AI = (() => {
       .map(m => String(m.name || '').replace(/^models\//, ''))
       .filter(n => n.startsWith('gemini-') && !/tts|audio|image|embedding|aqa|robotics|computer-use|deep-research|veo|imagen/i.test(n));
 
+    // En hızlı modelleri en öne al (flash-lite ve 2.0-flash 1-2 saniyede döner)
     const score = (name) => {
-      if (name === 'gemini-flash-latest') return 100;
-      if (/^gemini-.*flash(?!-lite)/.test(name) && !/preview|exp|thinking/i.test(name)) return 90;
-      if (/^gemini-.*flash-lite/.test(name) && !/preview|exp/i.test(name)) return 85;
-      if (/^gemini-.*flash/.test(name)) return 75;
-      if (/^gemini-.*pro/.test(name) && !/preview|exp/i.test(name)) return 60;
-      return 40;
+      if (name === 'gemini-2.5-flash-lite') return 110;
+      if (name === 'gemini-2.0-flash') return 105;
+      if (name === 'gemini-2.0-flash-lite') return 102;
+      if (/^gemini-.*flash-lite/.test(name) && !/preview|exp/i.test(name)) return 98;
+      if (name === 'gemini-2.5-flash') return 92;
+      if (name === 'gemini-flash-latest') return 85;
+      if (/^gemini-.*flash/.test(name) && !/preview|exp|thinking/i.test(name)) return 80;
+      if (/^gemini-.*flash/.test(name)) return 70;
+      if (/^gemini-.*pro/.test(name) && !/preview|exp/i.test(name)) return 50;
+      return 30;
     };
 
     return usable.sort((a, b) => score(b) - score(a) || b.localeCompare(a));
@@ -100,17 +104,33 @@ const AI = (() => {
     return FALLBACK_MODELS;
   }
 
-  async function callModel(model, apiKey, parts, version = 'v1beta') {
+  async function callModel(model, apiKey, parts, { version = 'v1beta', disableThinking = true, timeoutMs = 15000 } = {}) {
     const url = `https://generativelanguage.googleapis.com/${version}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const body = { contents: [{ parts }] };
     if (version === 'v1beta') {
-      body.generationConfig = { responseMimeType: 'application/json', temperature: 0.4 };
+      body.generationConfig = {
+        responseMimeType: 'application/json',
+        temperature: 0.4,
+        maxOutputTokens: 300,
+      };
+      // 2.5 / latest modellerde varsayılan "düşünme" gecikmesini kapat (1-2 sn hız için)
+      if (disableThinking && /2\.5|latest|3\./i.test(model)) {
+        body.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
     }
-    return fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function parseJsonSafe(raw) {
@@ -144,14 +164,25 @@ const AI = (() => {
     const models = await discoverModels(apiKey);
     let lastErr = null;
 
-    for (const model of models.slice(0, 6)) {
+    for (const model of models.slice(0, 5)) {
       let res;
       try {
-        res = await callModel(model, apiKey, parts, 'v1beta');
-        if (res.status === 404) {
-          res = await callModel(model, apiKey, parts, 'v1');
+        res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: true });
+        // thinkingConfig desteklemeyen model 400 dönerse thinkingConfig olmadan hemen tekrar dene
+        if (res.status === 400) {
+          const clone = await res.clone().json().catch(() => ({}));
+          if (/thinking/i.test(clone?.error?.message || '')) {
+            res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: false });
+          }
         }
-      } catch {
+        if (res.status === 404) {
+          res = await callModel(model, apiKey, parts, { version: 'v1', disableThinking: false });
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          lastErr = `${model} zaman aşımına uğradı (15 sn), sonraki deneniyor...`;
+          continue;
+        }
         throw new Error('İnternet bağlantısı yok veya Gemini sunucusuna ulaşılamadı.');
       }
 
