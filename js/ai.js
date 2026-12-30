@@ -100,18 +100,16 @@ const AI = (() => {
     return FALLBACK_MODELS;
   }
 
-  async function callModel(model, apiKey, parts) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  async function callModel(model, apiKey, parts, version = 'v1beta') {
+    const url = `https://generativelanguage.googleapis.com/${version}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body = { contents: [{ parts }] };
+    if (version === 'v1beta') {
+      body.generationConfig = { responseMimeType: 'application/json', temperature: 0.4 };
+    }
     return fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.4,
-        },
-      }),
+      body: JSON.stringify(body),
     });
   }
 
@@ -149,12 +147,19 @@ const AI = (() => {
     for (const model of models.slice(0, 6)) {
       let res;
       try {
-        res = await callModel(model, apiKey, parts);
+        res = await callModel(model, apiKey, parts, 'v1beta');
+        if (res.status === 404) {
+          res = await callModel(model, apiKey, parts, 'v1');
+        }
       } catch {
         throw new Error('İnternet bağlantısı yok veya Gemini sunucusuna ulaşılamadı.');
       }
 
-      if (res.status === 404) { lastErr = `Model desteklenmiyor (${model})`; continue; }
+      if (res.status === 404) {
+        const errData = await res.json().catch(() => ({}));
+        lastErr = `Model desteklenmiyor (${model}): ${errData?.error?.message || '404'}`;
+        continue;
+      }
       if (res.status === 400 || res.status === 403) {
         const errData = await res.json().catch(() => ({}));
         const msg = errData?.error?.message || '';

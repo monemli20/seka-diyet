@@ -220,9 +220,17 @@ const Profile = (() => {
       st.textContent = '⏳ Test ediliyor...';
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(v)}`);
-        if (r.ok) { Store.setApiKey(v); st.textContent = '✅ Bağlantı başarılı! AI Hakem göreve hazır.'; }
-        else if (r.status === 400 || r.status === 403) st.textContent = '❌ Anahtar geçersiz. Kopyalarken eksik/fazla karakter olmasın.';
-        else st.textContent = `❌ Hata (${r.status}). Biraz sonra tekrar dene.`;
+        if (r.ok) {
+          const data = await r.json().catch(() => ({}));
+          const picked = AI.pickModelsFromList(data.models || []);
+          Store.setApiKey(v);
+          st.textContent = picked.length
+            ? `✅ Bağlantı başarılı! Aktif model: ${picked[0]} (${picked.length} model)`
+            : '⚠️ Anahtar geçerli ama aktif Gemini modeli bulunamadı.';
+        } else {
+          const err = await r.json().catch(() => ({}));
+          st.textContent = `❌ Hata (${r.status}): ${err?.error?.message || 'Anahtar geçersiz veya izin yok.'}`;
+        }
       } catch { st.textContent = '❌ İnternet bağlantısı yok ya da istek engellendi.'; }
     };
 
