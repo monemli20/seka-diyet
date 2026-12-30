@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Seka Diyet" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Seka Diyet 🔥 1 Yıllık Diyet Yarışı</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ============ GİRİŞ EKRANI ============ -->
+  <section id="screen-login" class="screen active">
+    <div class="login-wrap">
+      <div class="brand">
+        <div class="brand-logo">🔥</div>
+        <h1>Seka Diyet</h1>
+        <p class="muted">1 yıllık diyet yarışı · Kaybeden ısmarlar 🍔</p>
+      </div>
+
+      <!-- Oyuncu seçimi -->
+      <div id="login-pick">
+        <p class="label-center">Kimsin?</p>
+        <div class="player-pick" id="player-pick"></div>
+      </div>
+
+      <!-- PIN girişi -->
+      <div id="login-pin" class="hidden">
+        <button class="link-btn" id="pin-back">← Geri</button>
+        <div class="pin-avatar" id="pin-avatar"></div>
+        <p class="pin-title" id="pin-title">PIN gir</p>
+        <p class="muted small" id="pin-hint"></p>
+        <div class="pin-dots" id="pin-dots">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <p class="pin-error" id="pin-error"></p>
+        <div class="pin-pad" id="pin-pad"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ANA UYGULAMA ============ -->
+  <section id="screen-app" class="screen">
+    <header class="topbar">
+      <div class="topbar-user">
+        <span class="avatar-sm" id="top-avatar"></span>
+        <div>
+          <p class="muted small">Hoş geldin</p>
+          <p class="topbar-name" id="top-name"></p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="sync-pill demo" id="sync-pill" title="Veritabanı durumu">🛠️ Demo</span>
+        <button class="icon-btn" id="btn-logout" title="Çıkış">🚪</button>
+      </div>
+    </header>
+
+    <main id="view" class="view"></main>
+
+    <nav class="bottom-nav" id="bottom-nav">
+      <button data-view="home" class="active"><span>🏠</span><small>Ana Sayfa</small></button>
+      <button data-view="meals"><span>🍽️</span><small>Öğünler</small></button>
+      <button data-view="weight"><span>⚖️</span><small>Tartı</small></button>
+      <button data-view="champions"><span>🏆</span><small>Şampiyonlar</small></button>
+      <button data-view="profile"><span>👤</span><small>Profil</small></button>
+    </nav>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Firebase SDK (compat — sıfır build ile GitHub Pages uyumlu) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+
+  <script src="js/store.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/meals.js"></script>
+  <script src="js/weight.js"></script>
+  <script src="js/champions.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
