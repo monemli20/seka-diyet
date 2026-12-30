@@ -30,7 +30,27 @@
       <div id="login-pick">
         <p class="label-center">Kimsin?</p>
         <div class="player-pick" id="player-pick"></div>
+        <button type="button" class="add-player-btn" id="btn-new-player">➕ Yeni Oyuncu Katıl</button>
       </div>
+
+      <!-- Yeni oyuncu kayıt -->
+      <form id="login-new" class="hidden card" autocomplete="off">
+        <button type="button" class="link-btn" id="new-back" style="margin-bottom:8px">← Geri</button>
+        <h2 style="margin-bottom:12px">✨ Yarışa Katıl</h2>
+        <label class="field"><span>İsim / Lakap</span>
+          <input name="name" maxlength="20" required placeholder="Örn: Ahmet" /></label>
+        <div class="field"><span>Avatar Seç</span>
+          <div class="avatar-grid" id="new-avatar-grid"></div>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span>4 Haneli PIN</span>
+            <input name="pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="••••" /></label>
+          <label class="field"><span>PIN Tekrar</span>
+            <input name="pin2" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="••••" /></label>
+        </div>
+        <p class="pin-error" id="new-error"></p>
+        <button type="submit" class="btn-primary" style="margin-top:6px">Katıl & Başla 🔥</button>
+      </form>
 
       <!-- PIN girişi -->
       <div id="login-pin" class="hidden">

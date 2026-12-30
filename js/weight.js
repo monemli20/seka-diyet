@@ -116,7 +116,7 @@ const Weight = (() => {
       const dots = pts.map((pt, i) => {
         const cx = xOf(pt.date).toFixed(1), cy = yOf(pt.val).toFixed(1);
         const isLast = i === pts.length - 1;
-        const labelY = idx === 0 ? Number(cy) - 8 : Number(cy) + 14;
+        const labelY = idx % 2 === 0 ? Number(cy) - 8 : Number(cy) + 14;
         return `
           <circle cx="${cx}" cy="${cy}" r="${isLast ? 4.5 : 3}" fill="${p.color}" stroke="#0b0f17" stroke-width="1.5" />
           ${isLast ? `<text x="${cx}" y="${labelY}" text-anchor="middle" fill="${p.color}" font-size="10" font-weight="700">${pt.val}${meta.unit}</text>` : ''}`;

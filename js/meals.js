@@ -168,12 +168,10 @@ const Meals = (() => {
     const isToday = date === Scoring.toDateStr();
     const log = Store.getDayLog(me, date);
     const pts = Scoring.dayPoints(log);
-    const opp = Store.getOpponent(me);
-
     const allMeals = Store.getMealsByDate(date);
     const visibleMeals = allMeals.filter(m =>
       feedFilter === 'me' ? m.playerId === me :
-      feedFilter === 'opp' ? m.playerId === opp.id : true
+      feedFilter === 'others' ? m.playerId !== me : true
     );
 
     const pendingObjections = Store.getMeals().filter(
@@ -295,7 +293,7 @@ const Meals = (() => {
         <div class="filter-pills">
           <button type="button" class="${feedFilter === 'all' ? 'sel' : ''}" data-filter="all">Tümü</button>
           <button type="button" class="${feedFilter === 'me' ? 'sel' : ''}" data-filter="me">Ben</button>
-          <button type="button" class="${feedFilter === 'opp' ? 'sel' : ''}" data-filter="opp">${escapeHtml(opp.name)}</button>
+          <button type="button" class="${feedFilter === 'others' ? 'sel' : ''}" data-filter="others">Diğerleri</button>
         </div>
       </div>
 

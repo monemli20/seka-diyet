@@ -4,10 +4,12 @@
    ========================================================== */
 const Auth = (() => {
   const $ = (s) => document.querySelector(s);
+  const AVATARS = ['🦁','🐺','🐻','🐯','🦍','🐗','🦅','🐉','🦈','🐂','🐼','🦊','🔥','💪','⚡','🏋️'];
   let selected = null;     // seçilen oyuncu id
   let entry = '';          // girilen haneler
   let mode = 'verify';     // 'verify' | 'create' | 'confirm'
   let firstPin = '';
+  let newAvatar = '🔥';
   let onSuccess = () => {};
 
   function renderPick() {
@@ -26,6 +28,20 @@ const Auth = (() => {
     });
     $('#login-pick').classList.remove('hidden');
     $('#login-pin').classList.add('hidden');
+    $('#login-new').classList.add('hidden');
+  }
+
+  function openNewPlayer() {
+    newAvatar = AVATARS[Store.getPlayers().length % AVATARS.length];
+    const grid = $('#new-avatar-grid');
+    grid.innerHTML = AVATARS.map(a =>
+      `<button type="button" data-na="${a}" class="${a === newAvatar ? 'sel' : ''}">${a}</button>`
+    ).join('');
+    $('#login-new').reset();
+    $('#new-error').textContent = '';
+    $('#login-pick').classList.add('hidden');
+    $('#login-pin').classList.add('hidden');
+    $('#login-new').classList.remove('hidden');
   }
 
   function openPin(id) {
@@ -119,6 +135,29 @@ const Auth = (() => {
       if (e.key === 'Escape') renderPick();
     });
     $('#pin-back').onclick = renderPick;
+    $('#btn-new-player').onclick = openNewPlayer;
+    $('#new-back').onclick = renderPick;
+
+    $('#new-avatar-grid').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-na]'); if (!b) return;
+      newAvatar = b.dataset.na;
+      document.querySelectorAll('#new-avatar-grid button').forEach(x => x.classList.toggle('sel', x === b));
+    });
+
+    $('#login-new').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const name = String(f.get('name') || '').trim();
+      const pin = String(f.get('pin') || '');
+      const pin2 = String(f.get('pin2') || '');
+      if (!name) { $('#new-error').textContent = 'İsim yazmalısın'; return; }
+      if (!/^\d{4}$/.test(pin)) { $('#new-error').textContent = 'PIN 4 haneli rakam olmalı'; return; }
+      if (pin !== pin2) { $('#new-error').textContent = 'PIN\'ler eşleşmiyor'; return; }
+
+      const created = Store.addPlayer({ name, avatar: newAvatar, pin });
+      selected = created.id;
+      login(`Aramıza hoş geldin ${created.name}! 🔥`);
+    });
   }
 
   return {

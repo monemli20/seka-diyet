@@ -1,6 +1,6 @@
 /* ==========================================================
-   Champions — 12 Aylık Şampiyonlar Takvimi, Cheat Day Yemek
-               Kaydı ve 1 Yıllık Genel Liderlik Panosu
+   Champions — Çok Kişili 12 Aylık Şampiyonlar Takvimi,
+               Cheat Day Yemek Kaydı ve 1 Yıllık Genel Liderlik
    ========================================================== */
 const Champions = (() => {
   const $ = (s) => document.querySelector(s);
@@ -9,40 +9,60 @@ const Champions = (() => {
     'Ocak','Şubat','Mart','Nisan','Mayıs','Haziran',
     'Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık',
   ];
+  const MEDALS = ['🥇', '🥈', '🥉'];
 
   let selectedYear = new Date().getFullYear();
-  let editingMonth = null; // "YYYY-MM" formu açık olan ay
+  let editingMonth = null;
 
-  function renderMonthCard(ym, idx, p1, p2, currentYm) {
+  function monthScoreFor(player, ym, rec, allPlayers) {
+    const live = Scoring.getMonthSummary(player.id, ym).total;
+    if (live !== 0) return live;
+    if (rec?.scores && rec.scores[player.id] != null) return rec.scores[player.id];
+    if (rec && allPlayers[0]?.id === player.id && rec.score1 != null) return rec.score1;
+    if (rec && allPlayers[1]?.id === player.id && rec.score2 != null) return rec.score2;
+    return 0;
+  }
+
+  function renderMonthCard(ym, idx, players, currentYm) {
     const rec = Store.getMonthRecord(ym);
-    const s1 = Scoring.getMonthSummary(p1.id, ym).total;
-    const s2 = Scoring.getMonthSummary(p2.id, ym).total;
+    const scored = players
+      .map(p => ({ p, score: monthScoreFor(p, ym, rec, players) }))
+      .sort((a, b) => b.score - a.score);
+
     const isCurrent = ym === currentYm;
     const isFuture = ym > currentYm;
     const isEditing = editingMonth === ym;
+    const anyScore = scored.some(x => x.score !== 0);
 
-    const score1 = rec?.score1 ?? s1;
-    const score2 = rec?.score2 ?? s2;
-    const autoWinner = score1 > score2 ? p1.id : score2 > score1 ? p2.id : 'tie';
+    const allEqual = scored.length > 1 && scored[0].score === scored[scored.length - 1].score;
+    const autoWinner = allEqual ? 'tie' : scored[0]?.p.id;
+    const autoLoser = allEqual ? '' : scored[scored.length - 1]?.p.id;
 
     let badge = '<span class="m-badge future">⏳ Bekliyor</span>';
     if (rec?.winnerId) badge = '<span class="m-badge done">🏆 Kapanmış</span>';
     else if (isCurrent) badge = '<span class="m-badge live">🔴 Devam Ediyor</span>';
-    else if (!isFuture && (s1 !== 0 || s2 !== 0)) badge = '<span class="m-badge pending">⚡ Hesaplaşma</span>';
+    else if (!isFuture && anyScore) badge = '<span class="m-badge pending">⚡ Hesaplaşma</span>';
     else if (!isFuture) badge = '<span class="m-badge empty">Kayıt Yok</span>';
 
     const winner = rec?.winnerId && rec.winnerId !== 'tie' ? Store.getPlayer(rec.winnerId) : null;
-    const loser = winner ? Store.getOpponent(winner.id) : null;
+    const loser = rec?.loserId ? Store.getPlayer(rec.loserId)
+      : (winner && players.length === 2 ? Store.getOpponent(winner.id) : null);
 
     const formHtml = isEditing ? `
       <form class="m-form" data-mform="${ym}">
         <p class="small" style="font-weight:700;margin-bottom:8px">🍽️ ${MONTHS_TR[idx]} ${selectedYear} — Hesaplaşma & Cheat Day</p>
         <label class="field" style="margin-bottom:10px">
-          <span>Ayın Kazananı</span>
+          <span>Ayın Kazananı (1.)</span>
           <select name="winnerId">
-            <option value="${p1.id}" ${(rec?.winnerId || autoWinner) === p1.id ? 'selected' : ''}>${p1.avatar} ${escapeHtml(p1.name)} (${s1}p)</option>
-            <option value="${p2.id}" ${(rec?.winnerId || autoWinner) === p2.id ? 'selected' : ''}>${p2.avatar} ${escapeHtml(p2.name)} (${s2}p)</option>
-            <option value="tie" ${(rec?.winnerId || autoWinner) === 'tie' ? 'selected' : ''}>🤝 Berabere (Herkes kendi öder)</option>
+            ${scored.map(x => `<option value="${x.p.id}" ${(rec?.winnerId || autoWinner) === x.p.id ? 'selected' : ''}>${x.p.avatar} ${escapeHtml(x.p.name)} (${x.score}p)</option>`).join('')}
+            <option value="tie" ${(rec?.winnerId || autoWinner) === 'tie' ? 'selected' : ''}>🤝 Berabere</option>
+          </select>
+        </label>
+        <label class="field" style="margin-bottom:10px">
+          <span>Yemeği Ismarlayan (Sonuncu)</span>
+          <select name="loserId">
+            <option value="">— Seçilmedi —</option>
+            ${scored.slice().reverse().map(x => `<option value="${x.p.id}" ${(rec?.loserId || autoLoser) === x.p.id ? 'selected' : ''}>${x.p.avatar} ${escapeHtml(x.p.name)} (${x.score}p)</option>`).join('')}
           </select>
         </label>
         <label class="field" style="margin-bottom:10px">
@@ -69,17 +89,18 @@ const Champions = (() => {
           ${badge}
         </div>
 
-        <div class="m-scores">
-          <span style="color:${p1.color}">${p1.avatar} ${escapeHtml(p1.name)}: <b>${score1}p</b></span>
-          <span class="muted">vs</span>
-          <span style="color:${p2.color}">${p2.avatar} ${escapeHtml(p2.name)}: <b>${score2}p</b></span>
+        <div class="m-scores-wrap">
+          ${scored.map((x, i) => `
+            <span class="m-score-chip" style="color:${x.p.color}">
+              ${anyScore ? (MEDALS[i] || `${i + 1}.`) : ''} ${x.p.avatar} ${escapeHtml(x.p.name)}: <b>${x.score}p</b>
+            </span>`).join('')}
         </div>
 
         ${rec?.winnerId ? `
           <div class="m-result">
             <p class="small">
               ${winner
-                ? `👑 <b>${escapeHtml(winner.name)}</b> kazandı · Hesap <b>${escapeHtml(loser.name)}</b>'da`
+                ? `👑 <b>${escapeHtml(winner.name)}</b> kazandı${loser ? ` · Hesap <b>${escapeHtml(loser.name)}</b>'da` : ''}`
                 : '🤝 Ay berabere bitti!'}
             </p>
             ${rec.cheatMeal ? `
@@ -101,19 +122,23 @@ const Champions = (() => {
   }
 
   function render(me) {
-    const [p1, p2] = Store.getPlayers();
+    const players = Store.getPlayers();
     const currentYm = Scoring.toMonthKey();
-    const y1 = Scoring.getYearTotal(p1.id, selectedYear);
-    const y2 = Scoring.getYearTotal(p2.id, selectedYear);
-
     const months = Store.getMonths();
     const yearPrefix = `${selectedYear}-`;
     const yearRecs = Object.entries(months).filter(([k]) => k.startsWith(yearPrefix)).map(([, v]) => v);
-    const wins1 = yearRecs.filter(r => r.winnerId === p1.id).length;
-    const wins2 = yearRecs.filter(r => r.winnerId === p2.id).length;
     const unpaid = yearRecs.filter(r => r.winnerId && r.winnerId !== 'tie' && !r.paid).length;
 
-    const leader = y1 > y2 ? p1 : y2 > y1 ? p2 : null;
+    const yearRanked = players
+      .map(p => ({
+        p,
+        total: Scoring.getYearTotal(p.id, selectedYear),
+        wins: yearRecs.filter(r => r.winnerId === p.id).length,
+      }))
+      .sort((a, b) => b.total - a.total);
+
+    const maxY = Math.max(1, ...yearRanked.map(x => x.total));
+    const hasLeader = yearRanked.length > 1 && yearRanked[0].total > yearRanked[1].total;
 
     return `
       <div class="date-bar">
@@ -127,28 +152,32 @@ const Champions = (() => {
 
       <!-- Yıllık Genel Liderlik Kartı -->
       <div class="card vs-card">
-        <div class="vs-grid">
-          <div class="vs-player ${y1 > y2 ? 'leading' : ''}" style="--pc:${p1.color}">
-            <div class="vs-avatar">${p1.avatar}${y1 > y2 ? '<span class="crown">👑</span>' : ''}</div>
-            <div class="vs-name">${escapeHtml(p1.name)}${p1.id === me ? ' <small>(Sen)</small>' : ''}</div>
-            <div class="vs-score">${y1}<span>p</span></div>
-            <div class="streak-tag">🏆 ${wins1} ay şampiyon</div>
-          </div>
-
-          <div class="vs-badge">${selectedYear}</div>
-
-          <div class="vs-player ${y2 > y1 ? 'leading' : ''}" style="--pc:${p2.color}">
-            <div class="vs-avatar">${p2.avatar}${y2 > y1 ? '<span class="crown">👑</span>' : ''}</div>
-            <div class="vs-name">${escapeHtml(p2.name)}${p2.id === me ? ' <small>(Sen)</small>' : ''}</div>
-            <div class="vs-score">${y2}<span>p</span></div>
-            <div class="streak-tag">🏆 ${wins2} ay şampiyon</div>
-          </div>
+        <div class="lb-list">
+          ${yearRanked.map(({ p, total, wins }, i) => {
+            const isTop = i === 0 && hasLeader;
+            const barW = total > 0 ? Math.max(8, Math.round((total / maxY) * 100)) : 0;
+            return `
+              <div class="lb-row ${isTop ? 'leading' : ''}" style="--pc:${p.color}">
+                <div class="lb-rank">${MEDALS[i] || `${i + 1}.`}</div>
+                <div class="lb-avatar">${p.avatar}${isTop ? '<span class="crown-sm">👑</span>' : ''}</div>
+                <div class="lb-info">
+                  <div class="row-between">
+                    <span class="lb-name">${escapeHtml(p.name)}${p.id === me ? ' <small class="muted">(Sen)</small>' : ''}</span>
+                    <span class="lb-pts">${total}<small>p</small></span>
+                  </div>
+                  <div class="lb-bar-wrap">
+                    <div class="lb-bar"><div style="width:${barW}%;background:${p.color}"></div></div>
+                    <span class="lb-streak">🏆 ${wins} ay</span>
+                  </div>
+                </div>
+              </div>`;
+          }).join('')}
         </div>
 
         <p class="muted small center" style="margin-top:12px">
-          ${leader
-            ? `🔥 ${selectedYear} genel toplamda <b>${escapeHtml(leader.name)}</b> ${Math.abs(y1 - y2)} puan önde!`
-            : '🤝 Yıllık genel toplam şu an eşit!'}
+          ${hasLeader
+            ? `🔥 ${selectedYear} genel toplamda <b>${escapeHtml(yearRanked[0].p.name)}</b> ${yearRanked[0].total - yearRanked[1].total} puan önde!`
+            : '🤝 Yıllık genel liderlik şu an eşit!'}
           ${unpaid ? ` · 🍔 ${unpaid} ödenmemiş yemek borcu var` : ''}
         </p>
       </div>
@@ -157,7 +186,7 @@ const Champions = (() => {
       <div class="months-list">
         ${MONTHS_TR.map((_, i) => {
           const ym = `${selectedYear}-${String(i + 1).padStart(2, '0')}`;
-          return renderMonthCard(ym, i, p1, p2, currentYm);
+          return renderMonthCard(ym, i, players, currentYm);
         }).join('')}
       </div>`;
   }
@@ -188,15 +217,16 @@ const Champions = (() => {
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const ym = form.dataset.mform;
-        const [p1, p2] = Store.getPlayers();
+        const players = Store.getPlayers();
         const f = new FormData(form);
         const winnerId = String(f.get('winnerId'));
+        const loserId = String(f.get('loserId') || '');
         const cheatMeal = String(f.get('cheatMeal') || '').trim();
         const paid = !!f.get('paid');
-        const score1 = Scoring.getMonthSummary(p1.id, ym).total;
-        const score2 = Scoring.getMonthSummary(p2.id, ym).total;
+        const scores = {};
+        players.forEach(p => { scores[p.id] = Scoring.getMonthSummary(p.id, ym).total; });
 
-        Store.setMonthRecord(ym, { winnerId, cheatMeal, paid, score1, score2 });
+        Store.setMonthRecord(ym, { winnerId, loserId, cheatMeal, paid, scores });
         editingMonth = null;
         toast('Ay sonucu & Cheat Day kaydedildi 🏆');
         rerender();

@@ -139,13 +139,16 @@ const Scoring = (() => {
 
   // 1 Yıllık (tüm aylar) genel toplam
   function getYearTotal(playerId, year = new Date().getFullYear()) {
-    const [p1] = Store.getPlayers();
+    const players = Store.getPlayers();
     let total = 0;
     for (let m = 1; m <= 12; m++) {
       const ym = `${year}-${String(m).padStart(2, '0')}`;
       const live = getMonthSummary(playerId, ym).total;
       const rec = Store.getMonthRecord ? Store.getMonthRecord(ym) : null;
-      const saved = rec ? (playerId === p1.id ? rec.score1 : rec.score2) : null;
+      let saved = null;
+      if (rec?.scores && rec.scores[playerId] != null) saved = rec.scores[playerId];
+      else if (rec && players[0]?.id === playerId) saved = rec.score1;
+      else if (rec && players[1]?.id === playerId) saved = rec.score2;
       total += live !== 0 ? live : (saved || 0);
     }
     return total;

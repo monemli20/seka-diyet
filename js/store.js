@@ -14,6 +14,8 @@ const Store = (() => {
   let mode = 'demo';                  // 'demo' | 'connecting' | 'live' | 'error'
   let syncCallback = () => {};
 
+  const PALETTE = ['#ff6b35', '#22d3ee', '#a855f7', '#22c55e', '#f43f5e', '#facc15', '#3b82f6', '#ec4899'];
+
   const defaultDB = () => ({
     players: {
       p1: { id: 'p1', name: 'Oyuncu 1', avatar: '🦁', color: '#ff6b35', pinHash: null, profile: {} },
@@ -149,7 +151,25 @@ const Store = (() => {
 
     getPlayers: () => Object.values(db.players),
     getPlayer: (id) => db.players[id],
+    getOpponents: (id) => Object.values(db.players).filter(p => p.id !== id),
     getOpponent: (id) => Object.values(db.players).find(p => p.id !== id),
+
+    addPlayer({ name, avatar, pin }) {
+      const count = Object.keys(db.players).length;
+      const id = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+      const color = PALETTE[count % PALETTE.length];
+      db.players[id] = {
+        id,
+        name: String(name || `Oyuncu ${count + 1}`).trim(),
+        avatar: avatar || '🔥',
+        color,
+        pinHash: hashPin(pin, id),
+        profile: {},
+        createdAt: new Date().toISOString(),
+      };
+      pushState();
+      return db.players[id];
+    },
 
     updatePlayer(id, patch) {
       db.players[id] = { ...db.players[id], ...patch };
