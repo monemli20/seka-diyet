@@ -272,5 +272,74 @@ const AI = (() => {
     throw new Error(lastErr || 'AI Koç şu an yanıt veremedi, tekrar dene.');
   }
 
-  return { VERDICTS, compressImage, analyzeMeal, generateWeeklyReport, parseJsonSafe, pickModelsFromList };
+  // Günün tüm öğünlerine topluca bakıp "Temiz Beslenme (+15p)" onayını veren AI Hakem
+  async function evaluateCleanDay({ date, meals, targetCalories }) {
+    const apiKey = Store.getApiKey();
+    if (!apiKey) {
+      throw new Error('Önce Profil sekmesinden ücretsiz Gemini API anahtarını kaydetmelisin.');
+    }
+    if (!meals || !meals.length) {
+      throw new Error('Günü onaylatmak için önce bugün yediğin öğünleri kaydetmelisin.');
+    }
+
+    const slotNames = { breakfast: 'Sabah', lunch: 'Öğle', dinner: 'Akşam', snack: 'Ara Öğün' };
+    const totalCal = meals.reduce((s, m) => s + (m.calories || 0), 0);
+    const listText = meals.map((m, i) =>
+      `${i + 1}) [${slotNames[m.slot] || 'Öğün'}] ${m.text}${m.calories ? ` (~${m.calories} kcal)` : ''}${m.aiVerdict ? ` [Öğün kararı: ${m.aiVerdict}]` : ''}`
+    ).join('\n');
+
+    const prompt = [
+      'Sen arkadaşlar arasındaki 1 yıllık "Fit ve Zinde Olma" diyet yarışmasının tarafsız Yapay Zeka Hakemisin.',
+      `Tarih: ${date}`,
+      targetCalories ? `Oyuncunun günlük hedef diyet kalorisi: ~${targetCalories} kcal (Tahmini toplam: ~${totalCal} kcal).` : '',
+      'Oyuncunun bugün yediği TÜM öğünler:',
+      listText,
+      'Görev: Bugünün TAMAMINI topluca değerlendir. "Temiz Beslenme (+15 puan)" onayını hak ediyor mu?',
+      '- Eğer gün genel olarak dengeli, makul porsiyonlu, şekersiz/kızartmasız ve kaçamaksızsa: clean=true, cheat=null.',
+      '- Eğer hafif kaçamak (tatlı, fazla ekmek/hamur işi, şekerli içecek) varsa: clean=false, cheat="light".',
+      '- Eğer ağır kaçamak (fast-food, bol kızartma, ağır tatlı, aşırı kalori) varsa: clean=false, cheat="heavy".',
+      '- Eğer sadece 1 küçük öğün girilmişse ama o temizse bile adilce değerlendir; kaçamak yoksa onaylayabilirsin.',
+      'SADECE şu JSON formatında yanıt ver:',
+      '{"clean":true,"cheat":null,"comment":"1-2 cümlelik esprili, adil gün sonu hakem kararı"}',
+    ].filter(Boolean).join('\n');
+
+    const models = await discoverModels(apiKey);
+    const parts = [{ text: prompt }];
+    let lastErr = null;
+
+    for (const model of models.slice(0, 4)) {
+      let res;
+      try {
+        res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: true });
+        if (res.status === 400) {
+          const clone = await res.clone().json().catch(() => ({}));
+          if (/thinking/i.test(clone?.error?.message || '')) {
+            res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: false });
+          }
+        }
+        if (res.status === 404) {
+          res = await callModel(model, apiKey, parts, { version: 'v1', disableThinking: false });
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') { lastErr = 'Zaman aşımı'; continue; }
+        throw new Error('İnternet bağlantısı yok veya Gemini sunucusuna ulaşılamadı.');
+      }
+      if (!res.ok) { lastErr = `Hata (${res.status})`; continue; }
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!raw) continue;
+      const cleaned = String(raw).replace(/```json|```/gi, '').trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const obj = JSON.parse(match ? match[0] : cleaned);
+      const cheat = (obj.cheat === 'light' || obj.cheat === 'heavy') ? obj.cheat : null;
+      return {
+        clean: !!obj.clean && !cheat,
+        cheat,
+        comment: String(obj.comment || '').trim(),
+      };
+    }
+    throw new Error(lastErr || 'AI Hakem günü değerlendiremedi, tekrar dene.');
+  }
+
+  return { VERDICTS, compressImage, analyzeMeal, evaluateCleanDay, generateWeeklyReport, parseJsonSafe, pickModelsFromList };
 })();

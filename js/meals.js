@@ -23,15 +23,14 @@ const Meals = (() => {
   let draftText = '';
   let draftCalories = '';
   let draftAI = null;         // { summary, calories, verdict, comment }
-  let applyAiScore = true;
   let aiLoading = false;
+  let dayEvalLoading = false;
 
   function resetDraft() {
     draftPhoto = null;
     draftText = '';
     draftCalories = '';
     draftAI = null;
-    applyAiScore = true;
     aiLoading = false;
   }
 
@@ -179,12 +178,12 @@ const Meals = (() => {
     );
 
     const myPlayer = Store.getPlayer(me);
+    const myMealsToday = allMeals.filter(m => m.playerId === me);
     const waterTarget = Body.analyze(myPlayer.profile, Store.getCurrentWeight(me))?.water || 2.5;
     const waterLiters = Math.round((log.waterLiters || (log.water ? waterTarget : 0)) * 100) / 100;
     const waterPct = Math.min(100, Math.round((waterLiters / waterTarget) * 100));
 
     const habits = [
-      { key: 'cleanMeals',   icon: '🥗', name: 'Temiz Beslenme', sub: 'Şekersiz, kızartmasız', pts: '+15', on: log.cleanMeals },
       { key: 'noLateEating', icon: '🌙', name: '20:30 Kuralı',   sub: 'Gece mutfağı kapalı',   pts: '+5',  on: log.noLateEating },
       { key: 'exercise',     icon: '🏃', name: 'Hareket / Spor', sub: '8.000+ adım veya spor', pts: '+10', on: log.exercise },
     ];
@@ -211,7 +210,26 @@ const Meals = (() => {
           <span class="today-pts ${pts > 0 ? 'pos' : pts < 0 ? 'neg' : ''}">${pts > 0 ? '+' : ''}${pts} puan</span>
         </div>
 
-        <div class="habit-toggle-grid three">
+        <!-- AI Onaylı Temiz Beslenme Kutusu (Elle tıklanamaz, tüm öğünler sonrası AI onaylar) -->
+        <div class="clean-ai-box ${log.cleanMeals ? 'approved' : (log.aiDayVerified && !log.cleanMeals ? 'rejected' : '')}">
+          <div class="row-between">
+            <span class="clean-ai-title">🥗 Temiz Beslenme <small class="muted">(AI Hakem Onaylı)</small></span>
+            <span class="clean-ai-pts">${log.cleanMeals ? '✓ +15p' : (log.aiDayVerified ? '✕ Onaylanmadı' : '🔒 +15p')}</span>
+          </div>
+          ${log.aiDayComment ? `<p class="small" style="margin-top:6px">🤖 ${escapeHtml(log.aiDayComment)}</p>` : `
+            <p class="muted small" style="margin-top:5px">
+              ${myMealsToday.length
+                ? `Bugün <b>${myMealsToday.length} öğün</b> kaydettin. Tüm öğünlerin bitince AI Hakeme onaylat.`
+                : 'Önce aşağıdan öğünlerini AI Hakeme yorumlatıp kaydet, gün sonunda onay al.'}
+            </p>`}
+          <button type="button" class="btn-ai-day" id="btn-eval-day" ${(dayEvalLoading || !myMealsToday.length) ? 'disabled' : ''}>
+            ${dayEvalLoading
+              ? '⏳ AI Hakem tüm günü inceliyor...'
+              : (log.cleanMeals ? '🔄 Günü Yeniden AI\'ya Değerlendir' : `🤖 Bugünkü ${myMealsToday.length || ''} Öğünü AI'ya Onaylat (+15p)`)}
+          </button>
+        </div>
+
+        <div class="habit-toggle-grid" style="margin-top:10px">
           ${habits.map(h => `
             <button type="button" class="habit-toggle ${h.on ? 'on' : ''}" data-habit="${h.key}">
               <div class="ht-top"><span>${h.icon}</span><b>${h.on ? '✓' : h.pts}</b></div>
@@ -288,24 +306,20 @@ const Meals = (() => {
         ${draftAI ? `
           <div class="ai-verdict ${draftAI.verdict}" style="margin-top:10px;margin-bottom:0">
             <div class="row-between" style="margin-bottom:4px">
-              <b>🤖 AI Hakem Kararı</b>
+              <b>🤖 AI Hakem Öğün Yorumu</b>
               <span class="ai-pill" style="--vc:${AI.VERDICTS[draftAI.verdict].color}">${AI.VERDICTS[draftAI.verdict].label}</span>
             </div>
             <p class="small">${escapeHtml(draftAI.comment)}</p>
-            <label class="ai-apply-check">
-              <input type="checkbox" id="chk-apply-ai" ${applyAiScore ? 'checked' : ''} />
-              <span>Hakem kararını bugünkü puanıma uygula</span>
-            </label>
           </div>` : ''}
 
         <label class="field" style="margin-top:12px">
           <span>Ne yedin?</span>
-          <textarea id="meal-text" name="text" rows="2" maxlength="300" required placeholder="Elle yaz veya fotoğraf çekip AI Hakeme doldurt...">${escapeHtml(draftText)}</textarea>
+          <textarea id="meal-text" name="text" rows="2" maxlength="300" required placeholder="Elle yaz veya fotoğraf çek — kaydederken AI Hakem yorumlar...">${escapeHtml(draftText)}</textarea>
         </label>
 
         <div class="meal-submit-row">
           <input id="meal-calories" name="calories" type="number" inputmode="numeric" min="10" max="5000" value="${escapeHtml(draftCalories)}" placeholder="~kcal (opsiyonel)" />
-          <button type="submit" class="btn-primary">+ Kaydet</button>
+          <button type="submit" class="btn-primary" ${aiLoading ? 'disabled' : ''}>${aiLoading ? '⏳ Yorumluyor...' : '+ AI ile Kaydet'}</button>
         </div>
       </form>
 
@@ -362,8 +376,42 @@ const Meals = (() => {
     const btnPhotoDel = $('#btn-photo-remove');
     if (btnPhotoDel) btnPhotoDel.onclick = () => { draftPhoto = null; draftAI = null; rerender(); };
 
-    const chkApply = $('#chk-apply-ai');
-    if (chkApply) chkApply.onchange = () => { applyAiScore = chkApply.checked; };
+    // Günün tüm öğünlerini AI Hakeme topluca değerlendirt (+15p Temiz Beslenme onayı)
+    const btnEvalDay = $('#btn-eval-day');
+    if (btnEvalDay) {
+      btnEvalDay.onclick = async () => {
+        if (!Store.getApiKey()) {
+          toast('Önce Profil sekmesinden Gemini API anahtarını gir 🔑');
+          return;
+        }
+        const myMeals = Store.getMealsByDate(date).filter(m => m.playerId === me);
+        if (!myMeals.length) {
+          toast('Önce bugün yediğin öğünleri kaydet 🍽️');
+          return;
+        }
+        dayEvalLoading = true;
+        rerender();
+        try {
+          const p = Store.getPlayer(me);
+          const targetCalories = Body.analyze(p.profile, Store.getCurrentWeight(me))?.dietCalories || null;
+          const res = await AI.evaluateCleanDay({ date, meals: myMeals, targetCalories });
+          Store.setDayLog(me, date, {
+            cleanMeals: res.clean,
+            cheat: res.cheat,
+            aiDayVerified: true,
+            aiDayComment: res.comment,
+          });
+          toast(res.clean
+            ? '🤖 AI Hakem günü onayladı! Temiz Beslenme +15 puan 🔥'
+            : (res.cheat === 'heavy' ? '🤖 Ağır kaçamak tespit edildi (-25p) 🍔' : '🤖 Temiz gün onaylanmadı 🍩'));
+        } catch (err) {
+          toast(err.message || 'AI Hakem günü değerlendiremedi');
+        } finally {
+          dayEvalLoading = false;
+          rerender();
+        }
+      };
+    }
 
     // AI Hakem Analiz Butonu
     const btnAI = $('#btn-ai-analyze');
@@ -458,39 +506,60 @@ const Meals = (() => {
       };
     });
 
-    // Öğün ekleme formu
-    $('#form-meal').addEventListener('submit', (e) => {
+    // Öğün ekleme formu — henüz AI yorumlatılmadıysa kaydederken otomatik AI Hakemden geçirir
+    $('#form-meal').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const text = (textEl?.value || '').trim();
-      if (!text) return;
-      const calRaw = parseInt(calEl?.value || '', 10);
-      const calories = isNaN(calRaw) ? null : calRaw;
+      let text = (textEl?.value || '').trim();
+      if (!text && !draftPhoto) return;
+
+      if (!draftAI) {
+        if (!Store.getApiKey()) {
+          toast('Öğün kaydı için Profil\'den Gemini API anahtarını gir 🔑');
+          return;
+        }
+        aiLoading = true;
+        rerender();
+        try {
+          draftAI = await AI.analyzeMeal({
+            base64: draftPhoto?.base64 || null,
+            mimeType: draftPhoto?.mimeType || null,
+            note: text,
+          });
+          if (!text && draftAI.summary) text = draftAI.summary;
+          if (!calEl?.value && draftAI.calories) draftCalories = String(draftAI.calories);
+        } catch (err) {
+          aiLoading = false;
+          rerender();
+          toast(err.message || 'AI Hakem yorumlayamadı, tekrar dene');
+          return;
+        }
+        aiLoading = false;
+      }
+
+      const calRaw = parseInt((calEl?.value || draftCalories || ''), 10);
+      const calories = isNaN(calRaw) ? (draftAI?.calories || null) : calRaw;
 
       Store.addMeal({
         playerId: me,
         date,
         slot: activeSlot,
-        text,
+        text: text || draftAI?.summary || 'Öğün',
         calories,
         photo: draftPhoto?.dataUrl || null,
         aiVerdict: draftAI?.verdict || null,
         aiComment: draftAI?.comment || null,
       });
 
-      // AI Hakem kararını bugünkü puana otomatik uygula
-      if (draftAI && applyAiScore) {
-        const cur = Store.getDayLog(me, date);
-        if (draftAI.verdict === 'clean' && !cur.cheat) {
-          Store.setDayLog(me, date, { cleanMeals: true });
-        } else if (draftAI.verdict === 'light_cheat' && cur.cheat !== 'heavy') {
-          Store.setDayLog(me, date, { cheat: 'light' });
-        } else if (draftAI.verdict === 'heavy_cheat') {
-          Store.setDayLog(me, date, { cheat: 'heavy' });
-        }
+      // Yeni öğün eklenince önceki gün sonu AI onayı sıfırlanır (anti-hile: son öğünden sonra tekrar onaylat)
+      const cur = Store.getDayLog(me, date);
+      if (cur.aiDayVerified || cur.cleanMeals) {
+        Store.setDayLog(me, date, { cleanMeals: false, aiDayVerified: false, aiDayComment: null });
+        toast('Öğün kaydedildi · Son öğünden sonra günü tekrar AI\'ya onaylat 🤖');
+      } else {
+        toast(`Öğün AI yorumuyla kaydedildi (${AI.VERDICTS[draftAI.verdict]?.label || '🍽️'})`);
       }
 
       resetDraft();
-      toast('Öğün kaydedildi 🍽️');
       rerender();
     });
 
@@ -504,6 +573,10 @@ const Meals = (() => {
       btn.onclick = () => {
         if (confirm('Bu öğünü silmek istiyor musun?')) {
           Store.deleteMeal(btn.dataset.del);
+          const cur = Store.getDayLog(me, date);
+          if (cur.aiDayVerified || cur.cleanMeals) {
+            Store.setDayLog(me, date, { cleanMeals: false, aiDayVerified: false, aiDayComment: null });
+          }
           toast('Öğün silindi');
           rerender();
         }

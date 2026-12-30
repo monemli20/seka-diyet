@@ -854,3 +854,33 @@ a { color: var(--p2); }
 .ach-icon { font-size: 1.7rem; }
 .ach-badge b { font-size: .82rem; }
 .ach-badge small { font-size: .7rem; color: var(--muted); line-height: 1.25; }
+
+/* ==========================================================
+   AI Onaylı Temiz Beslenme Kutusu (Gün Sonu Değerlendirme)
+   ========================================================== */
+.clean-ai-box {
+  padding: 13px; border-radius: 14px;
+  background: rgba(59, 130, 246, .08); border: 1.5px solid rgba(59, 130, 246, .35);
+}
+.clean-ai-box.approved {
+  background: rgba(34, 197, 94, .1); border-color: rgba(34, 197, 94, .55);
+}
+.clean-ai-box.rejected {
+  background: rgba(239, 68, 68, .09); border-color: rgba(239, 68, 68, .45);
+}
+.clean-ai-title { font-weight: 700; font-size: .92rem; }
+.clean-ai-pts { font-size: .84rem; font-weight: 800; color: var(--muted); }
+.clean-ai-box.approved .clean-ai-pts { color: var(--green); }
+.clean-ai-box.rejected .clean-ai-pts { color: var(--red); }
+
+.btn-ai-day {
+  width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 11px;
+  font-size: .84rem; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  transition: transform .1s, opacity .2s;
+}
+.btn-ai-day:active { transform: scale(.97); }
+.btn-ai-day:disabled { opacity: .45; cursor: not-allowed; }
+.clean-ai-box.approved .btn-ai-day {
+  background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+}
