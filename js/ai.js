@@ -219,5 +219,58 @@ const AI = (() => {
     throw new Error(lastErr || 'AI Hakem şu an yanıt veremedi, tekrar dene.');
   }
 
-  return { VERDICTS, compressImage, analyzeMeal, parseJsonSafe, pickModelsFromList };
+  async function generateWeeklyReport(payload) {
+    const apiKey = Store.getApiKey();
+    if (!apiKey) {
+      throw new Error('Önce Profil sekmesinden ücretsiz Gemini API anahtarını kaydetmelisin.');
+    }
+    const prompt = [
+      'Sen samimi, esprili ama motive edici bir Türkçe diyet ve zindelik koçusun.',
+      `Oyuncu: ${payload.name}`,
+      `Son 7 gün özeti: ${payload.cleanDays} temiz gün, ${payload.exerciseDays} spor günü, ${payload.waterDays} su hedefi günü, ${payload.cheats} kaçamak günü.`,
+      payload.weightText ? `Kilo durumu: ${payload.weightText}` : '',
+      payload.mealsSample.length ? `Son öğünlerden örnekler: ${payload.mealsSample.join(' | ')}` : 'Son 7 günde öğün metni girilmemiş.',
+      'SADECE şu JSON formatında yanıt ver (başka metin ekleme):',
+      '{"summary":"2 cümlelik samimi haftalık değerlendirme","strength":"1 kısa cümleyle bu haftaki en güçlü yanı","tip":"Gelecek hafta için 1 somut, uygulanabilir altın tavsiye"}',
+    ].filter(Boolean).join('\n');
+
+    const models = await discoverModels(apiKey);
+    const parts = [{ text: prompt }];
+    let lastErr = null;
+
+    for (const model of models.slice(0, 4)) {
+      let res;
+      try {
+        res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: true });
+        if (res.status === 400) {
+          const clone = await res.clone().json().catch(() => ({}));
+          if (/thinking/i.test(clone?.error?.message || '')) {
+            res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: false });
+          }
+        }
+        if (res.status === 404) {
+          res = await callModel(model, apiKey, parts, { version: 'v1', disableThinking: false });
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') { lastErr = 'Zaman aşımı'; continue; }
+        throw new Error('İnternet bağlantısı yok veya Gemini sunucusuna ulaşılamadı.');
+      }
+      if (!res.ok) { lastErr = `Hata (${res.status})`; continue; }
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!raw) continue;
+      const cleaned = String(raw).replace(/```json|```/gi, '').trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const obj = JSON.parse(match ? match[0] : cleaned);
+      return {
+        summary: String(obj.summary || '').trim(),
+        strength: String(obj.strength || '').trim(),
+        tip: String(obj.tip || '').trim(),
+        createdAt: new Date().toISOString(),
+      };
+    }
+    throw new Error(lastErr || 'AI Koç şu an yanıt veremedi, tekrar dene.');
+  }
+
+  return { VERDICTS, compressImage, analyzeMeal, generateWeeklyReport, parseJsonSafe, pickModelsFromList };
 })();

@@ -178,11 +178,15 @@ const Meals = (() => {
       m => m.playerId === me && m.objection?.status === 'pending' && m.date !== date
     );
 
+    const myPlayer = Store.getPlayer(me);
+    const waterTarget = Body.analyze(myPlayer.profile, Store.getCurrentWeight(me))?.water || 2.5;
+    const waterLiters = Math.round((log.waterLiters || (log.water ? waterTarget : 0)) * 100) / 100;
+    const waterPct = Math.min(100, Math.round((waterLiters / waterTarget) * 100));
+
     const habits = [
       { key: 'cleanMeals',   icon: '🥗', name: 'Temiz Beslenme', sub: 'Şekersiz, kızartmasız', pts: '+15', on: log.cleanMeals },
       { key: 'noLateEating', icon: '🌙', name: '20:30 Kuralı',   sub: 'Gece mutfağı kapalı',   pts: '+5',  on: log.noLateEating },
       { key: 'exercise',     icon: '🏃', name: 'Hareket / Spor', sub: '8.000+ adım veya spor', pts: '+10', on: log.exercise },
-      { key: 'water',        icon: '💧', name: 'Su Hedefi',      sub: '2.5 - 3 litre su',      pts: '+5',  on: log.water },
     ];
 
     return `
@@ -207,13 +211,31 @@ const Meals = (() => {
           <span class="today-pts ${pts > 0 ? 'pos' : pts < 0 ? 'neg' : ''}">${pts > 0 ? '+' : ''}${pts} puan</span>
         </div>
 
-        <div class="habit-toggle-grid">
+        <div class="habit-toggle-grid three">
           ${habits.map(h => `
             <button type="button" class="habit-toggle ${h.on ? 'on' : ''}" data-habit="${h.key}">
               <div class="ht-top"><span>${h.icon}</span><b>${h.on ? '✓' : h.pts}</b></div>
               <div class="ht-name">${h.name}</div>
               <div class="ht-sub">${h.sub}</div>
             </button>`).join('')}
+        </div>
+
+        <!-- Hızlı Su Sayacı & Litre Girişi -->
+        <div class="water-box ${log.water ? 'done' : ''}">
+          <div class="row-between">
+            <span class="water-title">💧 Su Takibi <b>${waterLiters.toFixed(2).replace(/\.00$/, '')} / ${waterTarget} L</b></span>
+            <span class="water-pts">${log.water ? '✓ +5p' : '+5p'}</span>
+          </div>
+          <div class="progress thin" style="margin:8px 0 10px"><div class="water-fill" style="width:${waterPct}%"></div></div>
+          <div class="water-controls">
+            <button type="button" class="w-btn" data-wadd="-0.25">−250 ml</button>
+            <button type="button" class="w-btn primary" data-wadd="0.25">+1 Bardak</button>
+            <button type="button" class="w-btn primary" data-wadd="0.5">+500 ml</button>
+          </div>
+          <div class="water-manual">
+            <input id="water-input" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="${waterLiters || ''}" placeholder="Örn: 2.5 L" />
+            <button type="button" class="btn-chip" id="btn-water-set">Litre Kaydet</button>
+          </div>
         </div>
 
         <div class="cheat-row">
@@ -388,6 +410,33 @@ const Meals = (() => {
         rerender();
       };
     });
+
+    // Hızlı su sayacı ve litre girişi
+    const myPlayer = Store.getPlayer(me);
+    const waterTarget = Body.analyze(myPlayer.profile, Store.getCurrentWeight(me))?.water || 2.5;
+    const setWater = (nextL) => {
+      const val = Math.max(0, Math.min(10, Math.round(nextL * 100) / 100));
+      const prev = Store.getDayLog(me, date);
+      const reached = val >= waterTarget;
+      Store.setDayLog(me, date, { waterLiters: val, water: reached });
+      if (reached && !prev.water) toast(`Su hedefi tamamlandı (${val} L) · +5 puan 💧`);
+      rerender();
+    };
+    document.querySelectorAll('[data-wadd]').forEach(btn => {
+      btn.onclick = () => {
+        const cur = Store.getDayLog(me, date);
+        const curL = cur.waterLiters || (cur.water ? waterTarget : 0);
+        setWater(curL + parseFloat(btn.dataset.wadd));
+      };
+    });
+    const btnWSet = $('#btn-water-set');
+    if (btnWSet) {
+      btnWSet.onclick = () => {
+        const raw = parseFloat(String($('#water-input').value || '').replace(',', '.'));
+        if (isNaN(raw) || raw < 0 || raw > 10) return toast('0 ile 10 arası litre gir');
+        setWater(raw);
+      };
+    }
 
     // Kaçamak butonları
     document.querySelectorAll('[data-cheat]').forEach(btn => {

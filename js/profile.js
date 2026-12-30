@@ -121,10 +121,29 @@ const Profile = (() => {
         <button class="btn-primary" type="submit">Kaydet</button>
       </form>`;
 
+    const badges = Badges.evaluate(me);
+    const earnedCount = badges.filter(b => b.unlocked).length;
+
     return `
       <h1 class="section-title">Profil</h1>
       ${analysisCard(p)}
       ${showForm ? profileForm : profileSummary}
+
+      <!-- Kalıcı Rozetler (Başarımlar) -->
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px">
+          <h2 style="margin:0">🏅 Rozetlerin</h2>
+          <span class="muted small"><b>${earnedCount}</b> / ${badges.length} açıldı</span>
+        </div>
+        <div class="badge-grid">
+          ${badges.map(b => `
+            <div class="ach-badge ${b.unlocked ? 'unlocked' : ''}">
+              <span class="ach-icon">${b.icon}</span>
+              <b>${b.name}</b>
+              <small>${b.desc}</small>
+            </div>`).join('')}
+        </div>
+      </div>
 
       <div class="card">
         <h2>🤖 Gemini AI Hakem Anahtarı</h2>

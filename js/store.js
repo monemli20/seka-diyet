@@ -25,6 +25,7 @@ const Store = (() => {
     meals: [],
     weights: [],
     months: {},
+    challenges: {},
     createdAt: new Date().toISOString(),
   });
 
@@ -54,6 +55,7 @@ const Store = (() => {
       days: db.days || {},
       weights: db.weights || [],
       months: db.months || {},
+      challenges: db.challenges || {},
       updatedAt: new Date().toISOString(),
     }).catch(err => console.error('Firestore state yazma hatası:', err));
   }
@@ -97,6 +99,7 @@ const Store = (() => {
           if (data.days) db.days = data.days;
           if (Array.isArray(data.weights)) db.weights = data.weights;
           if (data.months) db.months = data.months;
+          if (data.challenges) db.challenges = data.challenges;
           saveLocal(db);
         } else {
           // Bulutta henüz döküman yoksa başlangıç verisini yükle
@@ -215,7 +218,7 @@ const Store = (() => {
     getDayLog(playerId, date) {
       db.days = db.days || {};
       return db.days[`${playerId}_${date}`] || {
-        playerId, date, cleanMeals: false, noLateEating: false, exercise: false, water: false, cheat: null,
+        playerId, date, cleanMeals: false, noLateEating: false, exercise: false, water: false, waterLiters: 0, cheat: null,
       };
     },
     setDayLog(playerId, date, patch) {
@@ -273,6 +276,22 @@ const Store = (() => {
       m.objection.status = status;
       m.objection.resolvedAt = new Date().toISOString();
       pushMeal(m);
+    },
+
+    // Haftalık meydan okumalar: { "2026-W53": { month: "2026-12", completedBy: { p1: true } } }
+    getChallenges: () => db.challenges || {},
+    isChallengeDone(weekKey, playerId) {
+      return !!db.challenges?.[weekKey]?.completedBy?.[playerId];
+    },
+    toggleChallenge(weekKey, monthKey, playerId) {
+      db.challenges = db.challenges || {};
+      const entry = db.challenges[weekKey] || { month: monthKey, completedBy: {} };
+      entry.month = entry.month || monthKey;
+      entry.completedBy = entry.completedBy || {};
+      entry.completedBy[playerId] = !entry.completedBy[playerId];
+      db.challenges[weekKey] = entry;
+      pushState();
+      return !!entry.completedBy[playerId];
     },
 
     // Aylık şampiyonluklar

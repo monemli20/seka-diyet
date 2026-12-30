@@ -4,6 +4,22 @@
 const Dashboard = (() => {
   const $ = (s) => document.querySelector(s);
   const MEDALS = ['🥇', '🥈', '🥉'];
+  const COACH_KEY = 'gs_weekly_coach';
+  let coachLoading = false;
+
+  function loadCoach(me) {
+    try {
+      const all = JSON.parse(localStorage.getItem(COACH_KEY) || '{}');
+      return all[me] || null;
+    } catch { return null; }
+  }
+  function saveCoach(me, report) {
+    try {
+      const all = JSON.parse(localStorage.getItem(COACH_KEY) || '{}');
+      all[me] = report;
+      localStorage.setItem(COACH_KEY, JSON.stringify(all));
+    } catch {}
+  }
 
   function cheatDayBanner(ranked) {
     if (ranked.length < 2) {
@@ -59,11 +75,18 @@ const Dashboard = (() => {
       .map(p => ({ p, total: Scoring.getYearTotal(p.id, year), wins: Scoring.getMonthlyWins(p.id) }))
       .sort((a, b) => b.total - a.total);
 
+    const week = Scoring.getWeekInfo();
+    const myChalDone = Store.isChallengeDone(week.weekKey, me);
+    const chalFinishers = players.filter(p => Store.isChallengeDone(week.weekKey, p.id));
+    const waterTarget = myAnalysis?.water || 2.5;
+    const waterLiters = Math.round((todayLog.waterLiters || (todayLog.water ? waterTarget : 0)) * 100) / 100;
+    const coach = loadCoach(me);
+
     const pills = [
       { key: 'cleanMeals',   label: '🥗 Temiz Öğün',   pts: '+15', done: todayLog.cleanMeals },
       { key: 'noLateEating', label: '🌙 20:30 Kuralı', pts: '+5',  done: todayLog.noLateEating },
       { key: 'exercise',     label: '🏃 Hareket',      pts: '+10', done: todayLog.exercise },
-      { key: 'water',        label: '💧 Su Hedefi',    pts: '+5',  done: todayLog.water },
+      { key: 'water',        label: `💧 Su (${waterLiters}/${waterTarget}L)`, pts: '+5', done: todayLog.water },
     ];
 
     return `
@@ -92,7 +115,7 @@ const Dashboard = (() => {
                 <div class="lb-avatar">${p.avatar}${isLeader ? '<span class="crown-sm">👑</span>' : ''}</div>
                 <div class="lb-info">
                   <div class="row-between">
-                    <span class="lb-name">${escapeHtml(p.name)}${p.id === me ? ' <small class="muted">(Sen)</small>' : ''}</span>
+                    <span class="lb-name">${escapeHtml(p.name)}${p.id === me ? ' <small class="muted">(Sen)</small>' : ''} <span class="lb-badges">${Badges.earnedIcons(p.id, 3)}</span></span>
                     <span class="lb-pts">${s.total}<small>p</small></span>
                   </div>
                   <div class="lb-bar-wrap">
@@ -129,7 +152,41 @@ const Dashboard = (() => {
         </div>
         ${todayLog.cheat ? `<p class="cheat-warn">⚠️ Bugün ${todayLog.cheat === 'heavy' ? 'ağır (-25p)' : 'hafif (-15p)'} kaçamak işlendi.</p>` : ''}
 
-        <button class="btn-primary" id="dash-go-meals" style="margin-top:12px">🍽️ Öğün & Alışkanlık Gir</button>
+        <button class="btn-primary" id="dash-go-meals" style="margin-top:12px">🍽️ Öğün, Su & Alışkanlık Gir</button>
+      </div>
+
+      <!-- Haftalık Bonus Meydan Okuma -->
+      <div class="card challenge-card ${myChalDone ? 'done' : ''}">
+        <div class="row-between" style="margin-bottom:6px">
+          <span class="chal-tag">🎯 Hafta ${week.weekNo} Meydan Okuması</span>
+          <span class="chal-pts">+${Scoring.RULES.weeklyChallenge} puan</span>
+        </div>
+        <h2 style="margin-bottom:4px">${week.title}</h2>
+        <p class="muted small">${week.desc}</p>
+        ${chalFinishers.length ? `
+          <p class="small" style="margin-top:8px">
+            Tamamlayanlar: ${chalFinishers.map(p => `${p.avatar} <b>${escapeHtml(p.name)}</b>`).join(' · ')}
+          </p>` : ''}
+        <button type="button" class="${myChalDone ? 'btn-secondary' : 'btn-primary'}" id="btn-toggle-chal" style="margin-top:12px">
+          ${myChalDone ? '✅ Tamamlandı (+25p) · Geri Al' : '🔥 Görevi Tamamladım (+25p)'}
+        </button>
+      </div>
+
+      <!-- Haftalık AI Koç Raporu -->
+      <div class="card coach-card">
+        <div class="row-between" style="margin-bottom:8px">
+          <h2 style="margin:0">🤖 Haftalık AI Koç Raporu</h2>
+          <button type="button" class="btn-chip" id="btn-ai-coach" ${coachLoading ? 'disabled' : ''}>
+            ${coachLoading ? '⏳ Hazırlanıyor...' : (coach ? '🔄 Yenile' : '✨ Yorumla')}
+          </button>
+        </div>
+        ${coach ? `
+          <p class="small" style="line-height:1.45">${escapeHtml(coach.summary)}</p>
+          <div class="coach-tips">
+            <div><b>💪 Güçlü Yanın:</b> ${escapeHtml(coach.strength)}</div>
+            <div><b>🎯 Altın Tavsiye:</b> ${escapeHtml(coach.tip)}</div>
+          </div>` : `
+          <p class="muted small">Son 7 günlük öğünlerine, sporuna, suyuna ve kilona bakıp Gemini'den sana özel koç raporu al.</p>`}
       </div>
 
       <!-- Kişisel Hedef Göstergesi (Puandan Bağımsız) -->
@@ -163,10 +220,64 @@ const Dashboard = (() => {
       </div>`;
   }
 
-  function bind(me, { navigate }) {
+  function bind(me, { rerender, navigate, toast }) {
     $('#dash-go-meals').onclick = () => navigate('meals');
     $('#dash-go-profile').onclick = () => navigate('profile');
     $('#dash-go-champions').onclick = () => navigate('champions');
+
+    const btnChal = $('#btn-toggle-chal');
+    if (btnChal) {
+      btnChal.onclick = () => {
+        const week = Scoring.getWeekInfo();
+        const done = Store.toggleChallenge(week.weekKey, week.monthKey, me);
+        toast(done ? 'Haftalık meydan okuma tamamlandı! +25 puan 🎯' : 'Meydan okuma geri alındı');
+        rerender();
+      };
+    }
+
+    const btnCoach = $('#btn-ai-coach');
+    if (btnCoach) {
+      btnCoach.onclick = async () => {
+        if (!Store.getApiKey()) {
+          toast('Önce Profil sekmesinden Gemini API anahtarını gir 🔑');
+          return;
+        }
+        coachLoading = true;
+        rerender();
+        try {
+          const p = Store.getPlayer(me);
+          const dates = [];
+          const now = new Date();
+          for (let i = 0; i < 7; i++) {
+            const d = new Date(now); d.setDate(d.getDate() - i);
+            dates.push(Scoring.toDateStr(d));
+          }
+          const logs = dates.map(d => Store.getDayLog(me, d));
+          const cleanDays = logs.filter(l => Scoring.isCleanDay(l)).length;
+          const exerciseDays = logs.filter(l => l.exercise).length;
+          const waterDays = logs.filter(l => l.water).length;
+          const cheats = logs.filter(l => l.cheat).length;
+          const mealsSample = Store.getMeals()
+            .filter(m => m.playerId === me && dates.includes(m.date))
+            .slice(-6)
+            .map(m => m.text);
+          const curW = Store.getCurrentWeight(me);
+          const startW = p.profile?.startWeight;
+          const weightText = curW && startW ? `Başlangıç ${startW} kg, güncel ${curW} kg` : '';
+
+          const report = await AI.generateWeeklyReport({
+            name: p.name, cleanDays, exerciseDays, waterDays, cheats, mealsSample, weightText,
+          });
+          saveCoach(me, report);
+          toast('Haftalık AI Koç raporun hazır! 🤖');
+        } catch (err) {
+          toast(err.message || 'AI Koç raporu oluşturulamadı');
+        } finally {
+          coachLoading = false;
+          rerender();
+        }
+      };
+    }
   }
 
   return { render, bind };

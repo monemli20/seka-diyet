@@ -8,10 +8,37 @@ const Scoring = (() => {
     noLateEating: 5,    // Gece 20:30 sonrası mutfağı kapatma
     exercise:     10,   // 8.000+ adım veya spor
     water:        5,    // Su hedefi (2.5 - 3L)
-    streak7:      20,   // 7 günlük temiz seri bonusu
-    lightCheat:  -15,   // Hafif kaçamak
-    heavyCheat:  -25,   // Ağır kaçamak
+    streak7:         20,   // 7 günlük temiz seri bonusu
+    weeklyChallenge: 25,   // Haftalık bonus meydan okuma
+    lightCheat:     -15,   // Hafif kaçamak
+    heavyCheat:     -25,   // Ağır kaçamak
   };
+
+  const WEEKLY_CHALLENGES = [
+    { title: 'Sıfır Şekerli & Gazlı İçecek', desc: 'Bu hafta kola, meyve suyu, şekerli çay/kahve ve tatlı içecek yok!' },
+    { title: '4 Gün Hareket Şartı', desc: 'Hafta içinde en az 4 gün spor yap veya 8.000+ adım at.' },
+    { title: 'Beyaz Ekmeksiz Hafta', desc: '7 gün boyunca beyaz ekmek, pide ve hamur işine dokunma.' },
+    { title: 'Hafta Sonu Demir İrade', desc: 'Cumartesi ve Pazar günlerini sıfır kaçamakla kapat.' },
+    { title: '5 Gün 20:30 Kuralı', desc: 'Bu hafta en az 5 gün akşam 20:30 sonrası mutfağı kilitle.' },
+    { title: 'Su Şampiyonu', desc: 'Bu hafta en az 5 gün günlük su hedefini eksiksiz tamamla.' },
+    { title: 'Her Gün Yeşillik', desc: 'Hafta boyunca her gün en az 1 öğünde bol salata veya sebze ye.' },
+    { title: 'Kızartmasız 7 Gün', desc: 'Patates kızartması, cips ve yağda kızarmış hiçbir şey yeme.' },
+    { title: 'Protein Odaklı Hafta', desc: 'Her ana öğünde mutlaka yumurta, tavuk, balık, et veya yoğurt olsun.' },
+    { title: 'Gece Atıştırmasına Son', desc: 'Tüm hafta boyunca gece 21:00 sonrası tek lokma bile yeme.' },
+    { title: '3 Gün Tempolu Yürüyüş', desc: 'Bu hafta en az 3 gün 40+ dakika tempolu yürüyüş veya kardiyo yap.' },
+    { title: 'Paketsiz Beslenme', desc: '7 gün boyunca marketten paketli abur cubur / bisküvi alma.' },
+  ];
+
+  function getWeekInfo(d = new Date()) {
+    const dt = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = dt.getUTCDay() || 7;
+    dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+    const weekKey = `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    const challenge = WEEKLY_CHALLENGES[(dt.getUTCFullYear() * 53 + weekNo) % WEEKLY_CHALLENGES.length];
+    return { weekKey, weekNo, monthKey: toMonthKey(d), ...challenge };
+  }
 
   const MONTHS_TR = [
     'Ocak','Şubat','Mart','Nisan','Mayıs','Haziran',
@@ -126,11 +153,16 @@ const Scoring = (() => {
     });
 
     const streakBonus = streakBonusesCount * RULES.streak7;
+    const challengeBonus = Object.values(Store.getChallenges ? Store.getChallenges() : {})
+      .filter(c => c.month === ym && c.completedBy?.[playerId])
+      .length * RULES.weeklyChallenge;
+
     return {
-      total: habitPoints + penaltyPoints + streakBonus,
+      total: habitPoints + penaltyPoints + streakBonus + challengeBonus,
       habitPoints,
       penaltyPoints,
       streakBonus,
+      challengeBonus,
       streakBonusesCount,
       cleanDays,
       activeStreak: getActiveStreak(playerId),
@@ -165,6 +197,7 @@ const Scoring = (() => {
     toMonthKey,
     formatMonthLabel,
     monthCountdown,
+    getWeekInfo,
     dayPoints,
     isCleanDay,
     getActiveStreak,
