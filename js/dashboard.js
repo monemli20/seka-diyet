@@ -197,9 +197,9 @@ const Dashboard = (() => {
       <div class="card mini-body-card" id="dash-go-profile">
         <div class="row-between">
           <div>
-            <p class="muted small">İdeal Kilo Göstergesi (puana etki etmez)</p>
+            <p class="muted small">${myAnalysis?.hasCustomGoal ? 'Hedef Kilo Göstergesi' : 'İdeal Kilo Göstergesi'} (puana etki etmez)</p>
             ${myAnalysis
-              ? `<p class="mini-body-val"><b>${myAnalysis.weight} kg</b> → <span class="accent">${myAnalysis.idealWeight} kg</span> · %${myAnalysis.progress}</p>`
+              ? `<p class="mini-body-val"><b>${myAnalysis.weight} kg</b> → <span class="accent">${myAnalysis.goalWeight} kg</span> · %${myAnalysis.progress}</p>`
               : `<p class="mini-body-val">Yaş ve boyunu gir, hedefini görelim →</p>`}
           </div>
           <span class="chevron">›</span>

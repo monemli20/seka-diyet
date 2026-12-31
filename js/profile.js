@@ -32,11 +32,13 @@ const Profile = (() => {
           </div>
           <div class="arrow">➜</div>
           <div class="right">
-            <p class="muted small">Olman gereken ideal kilo</p>
-            <p class="big-num accent">${a.idealWeight}<small> kg</small></p>
+            <p class="muted small">${a.hasCustomGoal ? 'Hedef kilon' : 'İdeal kilon'}</p>
+            <p class="big-num accent">${a.goalWeight}<small> kg</small></p>
           </div>
         </div>
-        <p class="muted small center">Sağlıklı aralık: <b>${a.healthyMin} – ${a.healthyMax} kg</b> · Yaşına göre hedef VKİ: ${a.targetBmi}</p>
+        <p class="muted small center">
+          İdeal kilo: <b>${a.idealWeight} kg</b> · Sağlıklı aralık: <b>${a.healthyMin} – ${a.healthyMax} kg</b>
+        </p>
 
         <div class="bmi-bar">
           <div class="bmi-track"></div>
@@ -106,13 +108,18 @@ const Profile = (() => {
           </div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-2">
           <label class="field"><span>Yaş</span>
             <input name="age" type="number" inputmode="numeric" min="14" max="99" value="${pr.age ?? ''}" placeholder="30" /></label>
           <label class="field"><span>Boy (cm)</span>
             <input name="height" type="number" inputmode="numeric" min="120" max="230" value="${pr.height ?? ''}" placeholder="178" /></label>
-          <label class="field"><span>Başl. Kilo</span>
-            <input name="startWeight" type="number" inputmode="decimal" step="0.1" min="35" max="300" value="${pr.startWeight ?? ''}" placeholder="95" /></label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field"><span>Başlangıç Kilosu (kg)</span>
+            <input name="startWeight" type="number" inputmode="decimal" step="0.1" min="35" max="300" value="${pr.startWeight ?? ''}" placeholder="93" /></label>
+          <label class="field"><span>Hedef Kilo (kg)</span>
+            <input name="targetWeight" type="number" inputmode="decimal" step="0.1" min="35" max="250" value="${pr.targetWeight ?? ''}" placeholder="Opsiyonel (örn: 80)" /></label>
         </div>
 
         <label class="field"><span>Günlük Hareket Seviyesi</span>
@@ -257,14 +264,15 @@ const Profile = (() => {
         const f = new FormData(e.target);
         const num = (k) => { const v = parseFloat(String(f.get(k)).replace(',', '.')); return isNaN(v) ? null : v; };
         const name = String(f.get('name')).trim() || Store.getPlayer(me).name;
-        const age = num('age'), height = num('height'), startWeight = num('startWeight');
+        const age = num('age'), height = num('height'), startWeight = num('startWeight'), targetWeight = num('targetWeight');
 
         if (age !== null && (age < 14 || age > 99)) return toast('Yaş 14-99 arası olmalı');
         if (height !== null && (height < 120 || height > 230)) return toast('Boy 120-230 cm arası olmalı');
         if (startWeight !== null && (startWeight < 35 || startWeight > 300)) return toast('Kilo 35-300 kg arası olmalı');
+        if (targetWeight !== null && (targetWeight < 35 || targetWeight > 250)) return toast('Hedef kilo 35-250 kg arası olmalı');
 
         Store.updatePlayer(me, { name, avatar });
-        Store.updateProfile(me, { age, height, startWeight, gender: f.get('gender') || null, activity: f.get('activity') });
+        Store.updateProfile(me, { age, height, startWeight, targetWeight, gender: f.get('gender') || null, activity: f.get('activity') });
         editing = false;
         refreshUser();
         toast('Profil kaydedildi ✅');

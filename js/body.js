@@ -34,7 +34,7 @@ const Body = (() => {
   }
 
   function analyze(profile, currentWeight) {
-    const { age, height, gender, startWeight, activity } = profile || {};
+    const { age, height, gender, startWeight, targetWeight, activity } = profile || {};
     if (!age || !height || !startWeight || !gender) return null;
     const w = currentWeight || startWeight;
     const h2 = (height / 100) ** 2;
@@ -42,11 +42,13 @@ const Body = (() => {
     const currentBmi = round1(bmi(w, height));
     const targetBmi = targetBmiForAge(age);
     const idealWeight = round1(targetBmi * h2);
+    const hasCustomGoal = !!(targetWeight && targetWeight >= 35 && targetWeight <= 250);
+    const goalWeight = hasCustomGoal ? round1(targetWeight) : idealWeight;
     const healthyMin = round1(18.5 * h2);
     const healthyMax = round1(24.9 * h2);
 
-    // Hedefe yakınlık: başlangıçtan ideale giden yolun yüzde kaçı tamamlandı
-    const totalToLose = startWeight - idealWeight;
+    // Hedefe yakınlık: başlangıçtan seçilen hedef kiloya (yoksa ideale) giden yolun yüzdesi
+    const totalToLose = startWeight - goalWeight;
     const lost = startWeight - w;
     let progress = totalToLose > 0 ? (lost / totalToLose) * 100 : 100;
     progress = Math.max(0, Math.min(100, progress));
@@ -65,15 +67,15 @@ const Body = (() => {
       weight: w,
       bmi: currentBmi,
       category: bmiCategory(currentBmi),
-      idealWeight, healthyMin, healthyMax, targetBmi,
-      remaining: round1(Math.max(0, w - idealWeight)),
+      idealWeight, goalWeight, hasCustomGoal, healthyMin, healthyMax, targetBmi,
+      remaining: round1(Math.max(0, w - goalWeight)),
       lost: round1(lost),
       progress: Math.round(progress),
       bmr: Math.round(bmr),
       tdee: Math.round(tdee),
       dietCalories,
       water,
-      weeksEstimate: Math.ceil(Math.max(0, w - idealWeight) / 0.5), // haftada ~0.5 kg
+      weeksEstimate: Math.ceil(Math.max(0, w - goalWeight) / 0.5), // haftada ~0.5 kg
     };
   }
 
