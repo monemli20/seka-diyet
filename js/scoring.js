@@ -186,9 +186,42 @@ const Scoring = (() => {
     return total;
   }
 
-  // Kazanılan ay sayısı (kapanmış aylar)
-  function getMonthlyWins(playerId) {
-    return Object.values(Store.getMonths()).filter(m => m.winnerId === playerId).length;
+  // Geçmiş bir ayın (ym < currentYm) kazananını puanlara göre otomatik bul
+  function getAutoMonthWinner(ym) {
+    if (ym >= toMonthKey()) return null;
+    const players = Store.getPlayers();
+    if (!players.length) return null;
+    const scored = players
+      .map(p => ({ p, total: getMonthSummary(p.id, ym).total }))
+      .sort((a, b) => b.total - a.total);
+    if (scored.every(x => x.total === 0)) return null;
+    if (scored.length > 1 && scored[0].total === scored[1].total) return { tie: true, scored };
+    return {
+      tie: false,
+      winner: scored[0].p,
+      winnerScore: scored[0].total,
+      loser: scored[scored.length - 1].p,
+      loserScore: scored[scored.length - 1].total,
+      diff: scored[0].total - scored[1].total,
+      scored,
+    };
+  }
+
+  // Kazanılan ay sayısı (geçmiş aylardan otomatik hesaplanır)
+  function getMonthlyWins(playerId, year = null) {
+    const logs = Store.getAllDayLogs();
+    const challenges = Object.values(Store.getChallenges ? Store.getChallenges() : {});
+    const ymSet = new Set();
+    logs.forEach(l => { if (l.date) ymSet.add(l.date.slice(0, 7)); });
+    challenges.forEach(c => { if (c.month) ymSet.add(c.month); });
+
+    let wins = 0;
+    ymSet.forEach(ym => {
+      if (year && !ym.startsWith(`${year}-`)) return;
+      const res = getAutoMonthWinner(ym);
+      if (res && !res.tie && res.winner.id === playerId) wins++;
+    });
+    return wins;
   }
 
   return {
@@ -203,6 +236,7 @@ const Scoring = (() => {
     getActiveStreak,
     getMonthSummary,
     getYearTotal,
+    getAutoMonthWinner,
     getMonthlyWins,
   };
 })();

@@ -3,7 +3,7 @@
    Ağ öncelikli (Network-First) strateji: güncelleme geldiğinde
    iki telefon da yeni sürümü anında alır; internet yoksa önbellekten açılır.
    ========================================================== */
-const CACHE = 'seka-diyet-v11';
+const CACHE = 'seka-diyet-v12';
 const ASSETS = [
   './',
   './index.html',
