@@ -13,9 +13,20 @@ const Meals = (() => {
   ];
   const EMOJIS = ['🔥', '💪', '👀', '🍔'];
 
+  const SPORTS = [
+    { id: 'walk',     label: '🚶 Yürüyüş',  met: 4.3, stepMode: true },
+    { id: 'weights',  label: '🏋️ Ağırlık',  met: 5.5, stepMode: false },
+    { id: 'run',      label: '🏃 Koşu',     met: 9.0, stepMode: false },
+    { id: 'cardio',   label: '⚽ Spor/Maç', met: 7.5, stepMode: false },
+    { id: 'other',    label: '🔥 Diğer',    met: 5.0, stepMode: false },
+  ];
+
   let selectedDate = null;
   let activeSlot = 'lunch';
-  let feedFilter = 'all';     // 'all' | 'me' | 'opp'
+  let activeSport = 'walk';
+  let showSportForm = false;
+  let sportAiLoading = false;
+  let feedFilter = 'all';     // 'all' | 'me' | 'others'
   let objectingMealId = null; // İtiraz formu açık olan öğün
 
   // Öğün ekleme taslak durumu (fotoğraf + AI Hakem)
@@ -132,6 +143,12 @@ const Meals = (() => {
         </div>
 
         <p class="meal-text">${escapeHtml(m.text)}</p>
+        ${(m.protein != null || m.carbs != null || m.fat != null) ? `
+          <div class="macro-mini">
+            ${m.protein != null ? `<span>🥩 ${m.protein}g P</span>` : ''}
+            ${m.carbs != null ? `<span>🍞 ${m.carbs}g K</span>` : ''}
+            ${m.fat != null ? `<span>🥑 ${m.fat}g Y</span>` : ''}
+          </div>` : ''}
 
         ${m.photo ? `<img class="meal-photo" src="${m.photo}" alt="Öğün fotoğrafı" loading="lazy" />` : ''}
         ${m.aiComment ? `
@@ -179,13 +196,39 @@ const Meals = (() => {
 
     const myPlayer = Store.getPlayer(me);
     const myMealsToday = allMeals.filter(m => m.playerId === me);
-    const waterTarget = Body.analyze(myPlayer.profile, Store.getCurrentWeight(me))?.water || 2.5;
+    const myAnalysis = Body.analyze(myPlayer.profile, Store.getCurrentWeight(me));
+    const waterTarget = myAnalysis?.water || 2.5;
     const waterLiters = Math.round((log.waterLiters || (log.water ? waterTarget : 0)) * 100) / 100;
     const waterPct = Math.min(100, Math.round((waterLiters / waterTarget) * 100));
 
+    // Günlük Kalori, Açık (Deficit) ve Makro Toplamları
+    const eatenCal = myMealsToday.reduce((s, m) => s + (m.calories || 0), 0);
+    const totalP = myMealsToday.reduce((s, m) => s + (m.protein || 0), 0);
+    const totalC = myMealsToday.reduce((s, m) => s + (m.carbs || 0), 0);
+    const totalF = myMealsToday.reduce((s, m) => s + (m.fat || 0), 0);
+    const burnCal = log.burnCalories || 0;
+    const workouts = log.workouts || [];
+    const totalSteps = log.steps || 0;
+
+    const tdee = myAnalysis?.tdee || null;
+    const dietTarget = myAnalysis?.dietCalories || null;
+    const effectiveBudget = dietTarget ? dietTarget + burnCal : null;
+    const remainingBudget = effectiveBudget != null ? effectiveBudget - eatenCal : null;
+    const deficit = tdee != null ? Math.round(tdee + burnCal - eatenCal) : null;
+    const calBarPct = effectiveBudget ? Math.min(100, Math.round((eatenCal / effectiveBudget) * 100)) : 0;
+    const proteinTarget = myAnalysis ? Math.round(myAnalysis.idealWeight * 1.6) : 120;
+    const carbsTarget = dietTarget ? Math.round((dietTarget * 0.4) / 4) : 180;
+    const fatTarget = dietTarget ? Math.round((dietTarget * 0.25) / 9) : 60;
+
+    // Diğer oyuncuların bugün yaptığı sporlar
+    const otherWorkouts = Store.getPlayers()
+      .filter(p => p.id !== me)
+      .map(p => ({ p, log: Store.getDayLog(p.id, date) }))
+      .filter(x => (x.log.workouts?.length || 0) > 0);
+
     const habits = [
       { key: 'noLateEating', icon: '🌙', name: '20:30 Kuralı',   sub: 'Gece mutfağı kapalı',   pts: '+5',  on: log.noLateEating },
-      { key: 'exercise',     icon: '🏃', name: 'Hareket / Spor', sub: '8.000+ adım veya spor', pts: '+10', on: log.exercise },
+      { key: 'exercise',     icon: '🏃', name: 'Hareket / Spor', sub: burnCal ? `${burnCal} kcal yakıldı` : '8.000+ adım veya spor', pts: '+10', on: log.exercise },
     ];
 
     return `
@@ -202,6 +245,56 @@ const Meals = (() => {
         <div class="card alert-card" id="jump-pending" data-date="${pendingObjections[0].date}">
           🚨 <b>${pendingObjections.length} bekleyen kaçamak itirazın</b> var (${pendingObjections[0].date}) — görmek için dokun ›
         </div>` : ''}
+
+      <!-- Günlük Kalori, Kalori Açığı (Deficit) & Makrolar -->
+      <div class="card cal-card">
+        <div class="row-between" style="margin-bottom:10px">
+          <h2 style="margin:0">🔥 Kalori & Açık</h2>
+          ${deficit != null
+            ? `<span class="deficit-pill ${deficit >= 0 ? 'good' : 'bad'}">${deficit >= 0 ? `−${deficit} kcal açık` : `+${Math.abs(deficit)} kcal fazla`}</span>`
+            : `<span class="muted small">Profilini doldur</span>`}
+        </div>
+
+        <div class="cal-stats">
+          <div class="cal-stat">
+            <small>Alınan</small>
+            <b>${eatenCal}</b>
+            <span>kcal</span>
+          </div>
+          <div class="cal-stat">
+            <small>Spor Yakımı</small>
+            <b style="color:var(--p2)">${burnCal ? `−${burnCal}` : '0'}</b>
+            <span>${totalSteps ? `${totalSteps.toLocaleString('tr-TR')} adım` : 'kcal'}</span>
+          </div>
+          <div class="cal-stat">
+            <small>Hedefe Kalan</small>
+            <b style="color:${remainingBudget != null && remainingBudget < 0 ? 'var(--red)' : 'var(--green)'}">
+              ${remainingBudget != null ? remainingBudget : '—'}
+            </b>
+            <span>${effectiveBudget ? `/ ${effectiveBudget}` : 'kcal'}</span>
+          </div>
+        </div>
+
+        ${effectiveBudget ? `
+          <div class="progress thin" style="margin:10px 0 12px">
+            <div style="width:${calBarPct}%;background:${remainingBudget < 0 ? 'var(--red)' : 'linear-gradient(90deg,var(--p1),var(--green))'}"></div>
+          </div>` : ''}
+
+        <div class="macro-grid">
+          <div class="macro-col">
+            <div class="row-between small"><span>🥩 Protein</span><b>${totalP}g</b></div>
+            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalP / proteinTarget) * 100))}%;background:#f43f5e"></div></div>
+          </div>
+          <div class="macro-col">
+            <div class="row-between small"><span>🍞 Karb</span><b>${totalC}g</b></div>
+            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalC / carbsTarget) * 100))}%;background:#facc15"></div></div>
+          </div>
+          <div class="macro-col">
+            <div class="row-between small"><span>🥑 Yağ</span><b>${totalF}g</b></div>
+            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalF / fatTarget) * 100))}%;background:#22d3ee"></div></div>
+          </div>
+        </div>
+      </div>
 
       <!-- Günlük Alışkanlık & Puanlama Kartı -->
       <div class="card">
@@ -264,6 +357,65 @@ const Meals = (() => {
             🍔 Ağır Kaçamak <b>-25p</b>
           </button>
         </div>
+      </div>
+
+      <!-- Spor, Adım & Apple Fitness Kartı -->
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2 style="margin:0">🏃 Spor & Adım</h2>
+            <p class="muted small">${burnCal ? `Bugün <b>${burnCal} kcal</b> yaktın${totalSteps ? ` · ${totalSteps.toLocaleString('tr-TR')} adım` : ''}` : '30+ dk spor veya 8.000+ adım → +10p otomatik açılır'}</p>
+          </div>
+          <button type="button" class="btn-chip" id="btn-toggle-sport">${showSportForm ? '✕ Kapat' : '+ Spor Ekle'}</button>
+        </div>
+
+        ${workouts.length ? `
+          <div class="workout-list">
+            ${workouts.map(w => `
+              <div class="workout-row">
+                <div>
+                  <b>${escapeHtml(w.label)}</b>
+                  <span class="muted small">
+                    ${w.steps ? ` · ${w.steps.toLocaleString('tr-TR')} adım` : ''}
+                    ${w.minutes ? ` · ${w.minutes} dk` : ''}
+                    · <b style="color:var(--p2)">−${w.burn} kcal</b>
+                  </span>
+                </div>
+                <button type="button" class="meal-del" data-exdel="${w.id}" title="Sil">🗑️</button>
+              </div>`).join('')}
+          </div>` : ''}
+
+        ${otherWorkouts.length ? `
+          <div class="other-workouts">
+            ${otherWorkouts.map(({ p, log: ol }) => `
+              <span>${p.avatar} <b>${escapeHtml(p.name)}</b>: −${ol.burnCalories} kcal${ol.steps ? ` (${ol.steps.toLocaleString('tr-TR')} adım)` : ''}</span>
+            `).join(' · ')}
+          </div>` : ''}
+
+        ${showSportForm ? `
+          <form class="sport-form" id="form-sport" autocomplete="off">
+            <!-- Apple Fitness / Sağlık Ekran Görüntüsü Oku -->
+            <label class="fitness-scan-btn" for="fitness-ss-input">
+              ${sportAiLoading ? '⏳ Ekran görüntüsü okunuyor...' : '📸 Apple Fitness / Sağlık Ekran Görüntüsü Oku (AI)'}
+            </label>
+            <input type="file" id="fitness-ss-input" accept="image/*" class="hidden" ${sportAiLoading ? 'disabled' : ''} />
+
+            <div class="sport-chips">
+              ${SPORTS.map(s => `
+                <button type="button" class="slot-chip ${activeSport === s.id ? 'sel' : ''}" data-sport="${s.id}">${s.label}</button>
+              `).join('')}
+            </div>
+
+            <div class="grid-3" style="margin-top:10px">
+              <label class="field" style="margin-bottom:8px"><span>Süre (dk)</span>
+                <input name="minutes" type="number" inputmode="numeric" min="0" max="600" placeholder="45" /></label>
+              <label class="field" style="margin-bottom:8px"><span>Adım</span>
+                <input name="steps" type="number" inputmode="numeric" min="0" max="100000" placeholder="9000" /></label>
+              <label class="field" style="margin-bottom:8px"><span>Yakılan kcal</span>
+                <input name="burn" type="number" inputmode="numeric" min="0" max="5000" placeholder="Oto" /></label>
+            </div>
+            <button type="submit" class="btn-primary" style="padding:11px">Sporu Kaydet 🔥</button>
+          </form>` : ''}
       </div>
 
       <!-- Öğün Ekleme Formu (Manuel + AI Hakem) -->
@@ -486,6 +638,92 @@ const Meals = (() => {
       };
     }
 
+    // Spor & Apple Fitness formu
+    const btnToggleSport = $('#btn-toggle-sport');
+    if (btnToggleSport) btnToggleSport.onclick = () => { showSportForm = !showSportForm; rerender(); };
+
+    document.querySelectorAll('[data-sport]').forEach(b => {
+      b.onclick = () => {
+        activeSport = b.dataset.sport;
+        document.querySelectorAll('[data-sport]').forEach(x => x.classList.toggle('sel', x === b));
+      };
+    });
+
+    document.querySelectorAll('[data-exdel]').forEach(b => {
+      b.onclick = () => {
+        Store.deleteWorkout(me, date, b.dataset.exdel);
+        toast('Spor kaydı silindi');
+        rerender();
+      };
+    });
+
+    const fitInput = $('#fitness-ss-input');
+    if (fitInput) {
+      fitInput.onchange = async () => {
+        const file = fitInput.files?.[0];
+        if (!file) return;
+        if (!Store.getApiKey()) return toast('Önce Profil\'den Gemini API anahtarını gir 🔑');
+        sportAiLoading = true;
+        rerender();
+        try {
+          const img = await AI.compressImage(file, 720, 0.75);
+          const res = await AI.parseFitnessScreenshot({ base64: img.base64, mimeType: img.mimeType });
+          const w = Store.getCurrentWeight(me) || myPlayer.profile?.startWeight || 80;
+          const burn = res.burnCalories || Math.round(res.steps * 0.045 * (w / 75)) || Math.round(res.minutes * 6);
+          if (!res.steps && !burn && !res.minutes) {
+            toast('Ekran görüntüsünde adım/kalori bulunamadı');
+          } else {
+            Store.addWorkout(me, date, {
+              type: 'fitness_ss',
+              label: `📸 ${res.activityName}`,
+              steps: res.steps,
+              minutes: res.minutes,
+              burn,
+              source: 'ai_screenshot',
+            });
+            showSportForm = false;
+            toast(`Fitness okundu: ${res.steps ? `${res.steps.toLocaleString('tr-TR')} adım · ` : ''}${burn} kcal 🔥`);
+          }
+        } catch (err) {
+          toast(err.message || 'Ekran görüntüsü okunamadı');
+        } finally {
+          sportAiLoading = false;
+          rerender();
+        }
+      };
+    }
+
+    const formSport = $('#form-sport');
+    if (formSport) {
+      formSport.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const minutes = parseInt(f.get('minutes') || '0', 10) || 0;
+        const steps = parseInt(f.get('steps') || '0', 10) || 0;
+        const manualBurn = parseInt(f.get('burn') || '0', 10) || 0;
+        if (!minutes && !steps && !manualBurn) return toast('Süre, adım veya kalori gir');
+
+        const sportMeta = SPORTS.find(s => s.id === activeSport) || SPORTS[0];
+        const weightKg = Store.getCurrentWeight(me) || myPlayer.profile?.startWeight || 80;
+        // MET formülü: kcal = MET * kilo * (dakika / 60); adım varsa 0.045 * kilo/75
+        const calcBurn = manualBurn
+          || (minutes ? Math.round(sportMeta.met * weightKg * (minutes / 60)) : 0)
+          || Math.round(steps * 0.045 * (weightKg / 75));
+
+        Store.addWorkout(me, date, {
+          type: sportMeta.id,
+          label: sportMeta.label,
+          minutes,
+          steps,
+          burn: calcBurn,
+          source: 'manual',
+        });
+        showSportForm = false;
+        toast(`Spor kaydedildi (−${calcBurn} kcal) 🏃`);
+        rerender();
+      });
+    }
+
     // Kaçamak butonları
     document.querySelectorAll('[data-cheat]').forEach(btn => {
       btn.onclick = () => {
@@ -545,6 +783,9 @@ const Meals = (() => {
         slot: activeSlot,
         text: text || draftAI?.summary || 'Öğün',
         calories,
+        protein: draftAI?.protein ?? null,
+        carbs: draftAI?.carbs ?? null,
+        fat: draftAI?.fat ?? null,
         photo: draftPhoto?.dataUrl || null,
         aiVerdict: draftAI?.verdict || null,
         aiComment: draftAI?.comment || null,

@@ -61,7 +61,7 @@ const AI = (() => {
       '- "heavy_cheat": Fast-food menü, burger+patates, pizza, bol kızartma, ağır şerbetli tatlı, gece abur cubur baskını.',
       note ? `Kullanıcının yazdığı öğün / not: "${note}"` : '',
       'SADECE şu JSON formatında yanıt ver (başka metin ekleme):',
-      '{"summary":"Yenilenleri 1 kısa Türkçe cümleyle özetle","calories":450,"verdict":"clean veya light_cheat veya heavy_cheat","comment":"1-2 cümlelik esprili, tarafsız Türkçe hakem yorumu"}',
+      '{"summary":"Yenilenleri 1 kısa Türkçe cümleyle özetle","calories":450,"protein":32,"carbs":45,"fat":14,"verdict":"clean veya light_cheat veya heavy_cheat","comment":"1-2 cümlelik esprili, tarafsız Türkçe hakem yorumu"}',
     ].filter(Boolean).join('\n');
   }
 
@@ -138,10 +138,14 @@ const AI = (() => {
     const match = cleaned.match(/\{[\s\S]*\}/);
     const obj = JSON.parse(match ? match[0] : cleaned);
     const verdict = VERDICTS[obj.verdict] ? obj.verdict : 'clean';
+    const clamp = (v, max) => { const n = Math.round(parseFloat(v)); return isNaN(n) || n < 0 ? null : Math.min(max, n); };
     const calories = Math.max(10, Math.min(4000, parseInt(obj.calories, 10) || 0)) || null;
     return {
       summary: String(obj.summary || '').trim(),
       calories,
+      protein: clamp(obj.protein, 300),
+      carbs: clamp(obj.carbs, 500),
+      fat: clamp(obj.fat, 250),
       verdict,
       comment: String(obj.comment || '').trim(),
     };
@@ -341,5 +345,63 @@ const AI = (() => {
     throw new Error(lastErr || 'AI Hakem günü değerlendiremedi, tekrar dene.');
   }
 
-  return { VERDICTS, compressImage, analyzeMeal, evaluateCleanDay, generateWeeklyReport, parseJsonSafe, pickModelsFromList };
+  // Apple Fitness / Sağlık / Samsung Health / Google Fit ekran görüntüsünden adım, dakika ve kalori oku
+  async function parseFitnessScreenshot({ base64, mimeType }) {
+    const apiKey = Store.getApiKey();
+    if (!apiKey) {
+      throw new Error('Önce Profil sekmesinden ücretsiz Gemini API anahtarını kaydetmelisin.');
+    }
+    const prompt = [
+      'Bu ekran görüntüsü bir fitness/sağlık uygulamasından (Apple Fitness, Apple Sağlık, Samsung Health, Google Fit, Garmin vb.).',
+      'Görüntüdeki günlük veya antrenman verilerini oku:',
+      '- steps: Toplam adım sayısı (görünmüyorsa 0)',
+      '- burnCalories: Aktif yakılan kalori / Hareket (Move) kalorisi kcal (görünmüyorsa 0)',
+      '- minutes: Egzersiz / antrenman süresi dakika (görünmüyorsa 0)',
+      '- activityName: Kısa Türkçe başlık (örn. "Apple Fitness", "Koşu", "Yürüyüş", "Ağırlık")',
+      'SADECE şu JSON formatında yanıt ver:',
+      '{"steps":9450,"burnCalories":420,"minutes":45,"activityName":"Apple Fitness"}',
+    ].join('\n');
+
+    const models = await discoverModels(apiKey);
+    const parts = [
+      { text: prompt },
+      { inline_data: { mime_type: mimeType || 'image/jpeg', data: base64 } },
+    ];
+    let lastErr = null;
+
+    for (const model of models.slice(0, 4)) {
+      let res;
+      try {
+        res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: true });
+        if (res.status === 400) {
+          const clone = await res.clone().json().catch(() => ({}));
+          if (/thinking/i.test(clone?.error?.message || '')) {
+            res = await callModel(model, apiKey, parts, { version: 'v1beta', disableThinking: false });
+          }
+        }
+        if (res.status === 404) {
+          res = await callModel(model, apiKey, parts, { version: 'v1', disableThinking: false });
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') { lastErr = 'Zaman aşımı'; continue; }
+        throw new Error('İnternet bağlantısı yok veya Gemini sunucusuna ulaşılamadı.');
+      }
+      if (!res.ok) { lastErr = `Hata (${res.status})`; continue; }
+      const data = await res.json();
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!raw) continue;
+      const cleaned = String(raw).replace(/```json|```/gi, '').trim();
+      const match = cleaned.match(/\{[\s\S]*\}/);
+      const obj = JSON.parse(match ? match[0] : cleaned);
+      return {
+        steps: Math.max(0, Math.min(100000, parseInt(obj.steps, 10) || 0)),
+        burnCalories: Math.max(0, Math.min(5000, parseInt(obj.burnCalories, 10) || 0)),
+        minutes: Math.max(0, Math.min(600, parseInt(obj.minutes, 10) || 0)),
+        activityName: String(obj.activityName || 'Fitness Kaydı').trim().slice(0, 40),
+      };
+    }
+    throw new Error(lastErr || 'Ekran görüntüsü okunamadı, tekrar dene.');
+  }
+
+  return { VERDICTS, compressImage, analyzeMeal, evaluateCleanDay, parseFitnessScreenshot, generateWeeklyReport, parseJsonSafe, pickModelsFromList };
 })();

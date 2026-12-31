@@ -82,10 +82,15 @@ const Dashboard = (() => {
     const waterLiters = Math.round((todayLog.waterLiters || (todayLog.water ? waterTarget : 0)) * 100) / 100;
     const coach = loadCoach(me);
 
+    const todayMeals = Store.getMealsByDate(today).filter(m => m.playerId === me);
+    const eatenCal = todayMeals.reduce((s, m) => s + (m.calories || 0), 0);
+    const burnCal = todayLog.burnCalories || 0;
+    const deficit = myAnalysis ? Math.round(myAnalysis.tdee + burnCal - eatenCal) : null;
+
     const pills = [
       { key: 'cleanMeals',   label: '🥗 Temiz Öğün',   pts: '+15', done: todayLog.cleanMeals },
       { key: 'noLateEating', label: '🌙 20:30 Kuralı', pts: '+5',  done: todayLog.noLateEating },
-      { key: 'exercise',     label: '🏃 Hareket',      pts: '+10', done: todayLog.exercise },
+      { key: 'exercise',     label: burnCal ? `🏃 Spor (-${burnCal}k)` : '🏃 Hareket', pts: '+10', done: todayLog.exercise },
       { key: 'water',        label: `💧 Su (${waterLiters}/${waterTarget}L)`, pts: '+5', done: todayLog.water },
     ];
 
@@ -150,6 +155,12 @@ const Dashboard = (() => {
               <b>${h.done ? '✓' : h.pts}</b>
             </div>`).join('')}
         </div>
+        ${(myAnalysis && (eatenCal > 0 || burnCal > 0)) ? `
+          <div class="dash-cal-strip">
+            <span>🍽️ <b>${eatenCal}</b> kcal</span>
+            ${burnCal ? `<span>🏃 <b>−${burnCal}</b> kcal</span>` : ''}
+            <span class="${deficit >= 0 ? 'good' : 'bad'}">🔥 <b>${deficit >= 0 ? `${deficit} açık` : `+${Math.abs(deficit)} fazla`}</b></span>
+          </div>` : ''}
         ${todayLog.cheat ? `<p class="cheat-warn">⚠️ Bugün ${todayLog.cheat === 'heavy' ? 'ağır (-25p)' : 'hafif (-15p)'} kaçamak işlendi.</p>` : ''}
 
         <button class="btn-primary" id="dash-go-meals" style="margin-top:12px">🍽️ Öğün, Su & Alışkanlık Gir</button>

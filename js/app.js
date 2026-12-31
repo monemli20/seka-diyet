@@ -49,15 +49,57 @@ const App = (() => {
     $('#top-name').textContent = p.name;
   }
 
+  function parseHashView() {
+    const raw = (location.hash || '#home').slice(1);
+    return raw.split('?')[0] || 'home';
+  }
+
+  // iPhone Kestirmeler (Apple Fitness) URL parametrelerini oku:
+  // Örn: .../#meals?steps=9450&burn=420&min=45  veya  ...?steps=9450&burn=420
+  function checkFitnessImport(playerId) {
+    const hashQuery = (location.hash.split('?')[1]) || '';
+    const searchQuery = location.search ? location.search.slice(1) : '';
+    const params = new URLSearchParams(hashQuery || searchQuery);
+    const steps = parseInt(params.get('steps') || '0', 10) || 0;
+    const burn = parseInt(params.get('burn') || '0', 10) || 0;
+    const minutes = parseInt(params.get('min') || '0', 10) || 0;
+    if (!steps && !burn && !minutes) return null;
+
+    const p = Store.getPlayer(playerId);
+    const w = Store.getCurrentWeight(playerId) || p?.profile?.startWeight || 80;
+    const calcBurn = burn || Math.round(steps * 0.045 * (w / 75)) || Math.round(minutes * 6);
+    const label = params.get('name') || '🍎 Apple Fitness';
+    const today = Scoring.toDateStr();
+
+    Store.addWorkout(playerId, today, {
+      type: 'apple',
+      label,
+      steps,
+      minutes,
+      burn: calcBurn,
+      source: 'apple_shortcut',
+    });
+
+    // URL'yi temizle ki sayfa yenilenince tekrar işlemesin
+    history.replaceState(null, '', location.pathname + '#meals');
+    const parts = [];
+    if (steps) parts.push(`${steps.toLocaleString('tr-TR')} adım`);
+    if (calcBurn) parts.push(`${calcBurn} kcal`);
+    if (minutes) parts.push(`${minutes} dk`);
+    return `🍎 Apple Fitness aktarıldı: ${parts.join(' · ')} 🔥`;
+  }
+
   function enterApp(id, msg) {
     me = id;
     const p = Store.getPlayer(id);
     refreshUser();
     showScreen('screen-app');
+    const importedMsg = checkFitnessImport(id);
     // Profil eksikse ilk girişte profile yönlendir
     const incomplete = !p.profile || !p.profile.height || !p.profile.age;
-    navigate(incomplete ? 'profile' : (location.hash || '#home').slice(1));
-    toast(msg || (incomplete ? 'Önce profilini doldur, ideal kilonu hesaplayalım 📊' : `Hadi ${p.name}, bugün de yak o göbeği! 🔥`));
+    const targetView = importedMsg ? 'meals' : (incomplete ? 'profile' : parseHashView());
+    navigate(targetView);
+    toast(importedMsg || msg || (incomplete ? 'Önce profilini doldur, ideal kilonu hesaplayalım 📊' : `Hadi ${p.name}, bugün de yak o göbeği! 🔥`));
   }
 
   function logout() {

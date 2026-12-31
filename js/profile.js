@@ -162,6 +162,21 @@ const Profile = (() => {
           → Gmail ile gir → <b>Create API key</b>. Ücretsizdir, kredi kartı istemez.</p>
       </div>
 
+      <div class="card">
+        <h2>🍎 Apple Fitness (iPhone Kestirmeler)</h2>
+        <p class="muted small">iPhone'daki <b>Kestirmeler</b> uygulamasıyla Apple Sağlık adım & aktif kalorini tek dokunuşla Seka Diyet'e aktarabilirsin:</p>
+        <ol class="shortcut-steps">
+          <li><b>Kestirmeler</b> → <b>+</b> → <i>Sağlık Örneklerini Bul</i> (Adımlar, Bugün) → <i>İstatistikleri Hesapla: Toplam</i></li>
+          <li><i>Sağlık Örneklerini Bul</i> (Aktif Enerji, Bugün) → <i>İstatistikleri Hesapla: Toplam</i></li>
+          <li><i>URL'yi Aç</i> ekle ve aşağıdaki linki yapıştır (<code>ADIM</code> ve <code>KALORI</code> yerine üstteki sonuçları seç):</li>
+        </ol>
+        <div class="key-row" style="margin-top:8px">
+          <input id="shortcut-url" type="text" readonly value="${escapeHtml(location.origin + location.pathname)}#meals?steps=ADIM&burn=KALORI" />
+          <button type="button" class="icon-btn" id="btn-copy-shortcut" title="Kopyala">📋</button>
+        </div>
+        <p class="muted small">Kestirmeyi kurmakla uğraşmak istemezsen <b>Öğünler → Spor Ekle → 📸 Ekran Görüntüsü Oku</b> ile Apple Fitness halkalarının fotoğrafını atman da yeterli!</p>
+      </div>
+
       <form class="card" id="form-pin" autocomplete="off">
         <h2>🔒 PIN Değiştir</h2>
         <div class="grid-2">
@@ -252,6 +267,15 @@ const Profile = (() => {
         }
       } catch { st.textContent = '❌ İnternet bağlantısı yok ya da istek engellendi.'; }
     };
+
+    const btnCopySc = $('#btn-copy-shortcut');
+    if (btnCopySc) {
+      btnCopySc.onclick = async () => {
+        const val = $('#shortcut-url').value;
+        try { await navigator.clipboard.writeText(val); toast('Kestirme linki kopyalandı 📋'); }
+        catch { $('#shortcut-url').select(); toast('Link seçildi, kopyalayabilirsin'); }
+      };
+    }
 
     $('#form-pin').addEventListener('submit', (e) => {
       e.preventDefault();

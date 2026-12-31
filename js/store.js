@@ -218,8 +218,46 @@ const Store = (() => {
     getDayLog(playerId, date) {
       db.days = db.days || {};
       return db.days[`${playerId}_${date}`] || {
-        playerId, date, cleanMeals: false, noLateEating: false, exercise: false, water: false, waterLiters: 0, cheat: null,
+        playerId, date, cleanMeals: false, noLateEating: false, exercise: false,
+        water: false, waterLiters: 0, workouts: [], burnCalories: 0, steps: 0, cheat: null,
       };
+    },
+    addWorkout(playerId, date, workout) {
+      const cur = this.getDayLog(playerId, date);
+      const list = Array.isArray(cur.workouts) ? cur.workouts.slice() : [];
+      const item = {
+        id: 'ex_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
+        createdAt: new Date().toISOString(),
+        ...workout,
+      };
+      // Apple Fitness Kestirmesi aynı gün tekrar gelirse eskisini güncelle (çift yazmasın)
+      const filtered = item.source === 'apple_shortcut'
+        ? list.filter(w => w.source !== 'apple_shortcut')
+        : list;
+      filtered.push(item);
+
+      const totalBurn = filtered.reduce((s, w) => s + (w.burn || 0), 0);
+      const totalSteps = filtered.reduce((s, w) => s + (w.steps || 0), 0);
+      const totalMin = filtered.reduce((s, w) => s + (w.minutes || 0), 0);
+      const qualified = totalSteps >= 8000 || totalMin >= 30 || totalBurn >= 200;
+
+      return this.setDayLog(playerId, date, {
+        workouts: filtered,
+        burnCalories: totalBurn,
+        steps: totalSteps,
+        exercise: cur.exercise || qualified,
+      });
+    },
+    deleteWorkout(playerId, date, workoutId) {
+      const cur = this.getDayLog(playerId, date);
+      const list = (cur.workouts || []).filter(w => w.id !== workoutId);
+      const totalBurn = list.reduce((s, w) => s + (w.burn || 0), 0);
+      const totalSteps = list.reduce((s, w) => s + (w.steps || 0), 0);
+      return this.setDayLog(playerId, date, {
+        workouts: list,
+        burnCalories: totalBurn,
+        steps: totalSteps,
+      });
     },
     setDayLog(playerId, date, patch) {
       db.days = db.days || {};

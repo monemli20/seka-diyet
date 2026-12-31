@@ -884,3 +884,76 @@ a { color: var(--p2); }
 .clean-ai-box.approved .btn-ai-day {
   background: var(--card-2); color: var(--text); border: 1px solid var(--border);
 }
+
+/* ==========================================================
+   Günlük Kalori Açığı, Makrolar & Spor / Apple Fitness
+   ========================================================== */
+.cal-card {
+  background: linear-gradient(160deg, rgba(255, 107, 53, .1) 0%, var(--card) 58%);
+  border-color: rgba(255, 107, 53, .32);
+}
+.deficit-pill {
+  padding: 4px 10px; border-radius: 999px; font-size: .76rem; font-weight: 800;
+}
+.deficit-pill.good { color: var(--green); background: rgba(34, 197, 94, .14); border: 1px solid rgba(34, 197, 94, .4); }
+.deficit-pill.bad { color: var(--red); background: rgba(239, 68, 68, .14); border: 1px solid rgba(239, 68, 68, .4); }
+
+.cal-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.cal-stat {
+  text-align: center; padding: 10px 6px; border-radius: 12px; background: rgba(0,0,0,.22);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.cal-stat small { font-size: .7rem; color: var(--muted); }
+.cal-stat b { font-size: 1.2rem; font-weight: 800; line-height: 1.1; }
+.cal-stat span { font-size: .68rem; color: var(--muted); }
+
+.macro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.macro-col { display: flex; flex-direction: column; gap: 5px; }
+.macro-col .small { font-size: .74rem; }
+
+.macro-mini {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;
+}
+.macro-mini span {
+  padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600;
+  background: var(--bg-2); border: 1px solid var(--border); color: var(--muted);
+}
+
+.dash-cal-strip {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 10px; padding: 9px 12px; border-radius: 12px; font-size: .8rem;
+  background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.06);
+}
+.dash-cal-strip .good { color: var(--green); }
+.dash-cal-strip .bad { color: var(--red); }
+
+.workout-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.workout-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 11px; border-radius: 11px; background: var(--bg-2); border: 1px solid var(--border);
+  font-size: .85rem;
+}
+.other-workouts {
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.06);
+  font-size: .78rem; color: var(--muted); line-height: 1.5;
+}
+.sport-form {
+  margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.08);
+}
+.fitness-scan-btn {
+  display: block; text-align: center; padding: 11px 12px; border-radius: 12px; cursor: pointer;
+  font-size: .84rem; font-weight: 700; color: #fff; margin-bottom: 10px;
+  background: linear-gradient(135deg, #ec4899, #f97316);
+  box-shadow: 0 4px 16px rgba(236, 72, 153, .22);
+}
+.sport-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+.shortcut-steps {
+  margin: 8px 0 0 18px; font-size: .8rem; color: var(--muted); line-height: 1.55;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.shortcut-steps code {
+  background: var(--bg-2); color: var(--p2); padding: 1px 5px; border-radius: 5px; font-size: .76rem;
+}
