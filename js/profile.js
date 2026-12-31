@@ -21,7 +21,7 @@ const Profile = (() => {
     return `
       <div class="card highlight-card">
         <div class="row-between">
-          <h2>📊 Vücut Analizi</h2>
+          <h2>Vücut Analizi</h2>
           <span class="chip" style="--chip:${a.category.color}">${a.category.label}</span>
         </div>
 
@@ -132,8 +132,8 @@ const Profile = (() => {
       <!-- Kalıcı Rozetler (Başarımlar) -->
       <div class="card">
         <div class="row-between" style="margin-bottom:10px">
-          <h2 style="margin:0">🏅 Rozetlerin</h2>
-          <span class="muted small"><b>${earnedCount}</b> / ${badges.length} açıldı</span>
+          <h2 style="margin:0">Rozetler</h2>
+          <span class="muted small"><b>${earnedCount}</b> / ${badges.length}</span>
         </div>
         <div class="badge-grid">
           ${badges.map(b => `
@@ -146,7 +146,7 @@ const Profile = (() => {
       </div>
 
       <div class="card">
-        <h2>🤖 Gemini AI Hakem Anahtarı</h2>
+        <h2>Gemini API Anahtarı</h2>
         <p class="muted small">Tabak fotoğraflarını yorumlamak için. Anahtar <b>sadece bu cihazda</b> saklanır,
           GitHub'a veya veritabanına asla gitmez. İkiniz aynı anahtarı kullanabilirsiniz.</p>
         <div class="key-row">
@@ -163,7 +163,7 @@ const Profile = (() => {
       </div>
 
       <div class="card">
-        <h2>🍎 Apple Fitness (iPhone Kestirmeler)</h2>
+        <h2>Apple Fitness Kestirmesi</h2>
         <p class="muted small">iPhone'daki <b>Kestirmeler</b> uygulamasıyla Apple Sağlık adım & aktif kalorini tek dokunuşla Seka Diyet'e aktarabilirsin:</p>
         <ol class="shortcut-steps">
           <li><b>Kestirmeler</b> → <b>+</b> → <i>Sağlık Örneklerini Bul</i> (Adımlar, Bugün) → <i>İstatistikleri Hesapla: Toplam</i></li>
@@ -178,7 +178,7 @@ const Profile = (() => {
       </div>
 
       <form class="card" id="form-pin" autocomplete="off">
-        <h2>🔒 PIN Değiştir</h2>
+        <h2>PIN Değiştir</h2>
         <div class="grid-2">
           <label class="field"><span>Mevcut PIN</span>
             <input name="old" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required /></label>

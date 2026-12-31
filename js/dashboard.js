@@ -88,16 +88,16 @@ const Dashboard = (() => {
     const deficit = myAnalysis ? Math.round(myAnalysis.tdee + burnCal - eatenCal) : null;
 
     const pills = [
-      { key: 'cleanMeals',   label: '🥗 Temiz Öğün',   pts: '+15', done: todayLog.cleanMeals },
-      { key: 'noLateEating', label: '🌙 20:30 Kuralı', pts: '+5',  done: todayLog.noLateEating },
-      { key: 'exercise',     label: burnCal ? `🏃 Spor (-${burnCal}k)` : '🏃 Hareket', pts: '+10', done: todayLog.exercise },
-      { key: 'water',        label: `💧 Su (${waterLiters}/${waterTarget}L)`, pts: '+5', done: todayLog.water },
+      { key: 'cleanMeals',   label: 'Temiz Öğün',   pts: '+15', done: todayLog.cleanMeals },
+      { key: 'noLateEating', label: '20:30 Kuralı', pts: '+5',  done: todayLog.noLateEating },
+      { key: 'exercise',     label: burnCal ? `Spor (−${burnCal}k)` : 'Hareket', pts: '+10', done: todayLog.exercise },
+      { key: 'water',        label: `Su (${waterLiters}/${waterTarget}L)`, pts: '+5', done: todayLog.water },
     ];
 
     return `
       <div class="row-between" style="margin-bottom:12px">
         <h1 class="section-title" style="margin:0">${Scoring.formatMonthLabel(ym)}</h1>
-        <span class="countdown-pill">⏳ ${cd.daysLeft === 0 ? 'Son gün!' : `${cd.daysLeft} gün kaldı`}</span>
+        <span class="countdown-pill">${cd.daysLeft === 0 ? 'Son gün' : `${cd.daysLeft} gün kaldı`}</span>
       </div>
 
       <!-- Aylık Liderlik Tablosu -->
@@ -144,8 +144,8 @@ const Dashboard = (() => {
       <!-- Bugünkü Durumum -->
       <div class="card">
         <div class="row-between" style="margin-bottom:10px">
-          <h2 style="margin:0">⚡ Bugünkü Durumun</h2>
-          <span class="today-pts ${todayPts > 0 ? 'pos' : todayPts < 0 ? 'neg' : ''}">${todayPts > 0 ? '+' : ''}${todayPts} puan</span>
+          <h2 style="margin:0">Bugünkü Durum</h2>
+          <span class="today-pts ${todayPts > 0 ? 'pos' : todayPts < 0 ? 'neg' : ''}">${todayPts > 0 ? '+' : ''}${todayPts} p</span>
         </div>
 
         <div class="habit-pills">
@@ -157,20 +157,20 @@ const Dashboard = (() => {
         </div>
         ${(myAnalysis && (eatenCal > 0 || burnCal > 0)) ? `
           <div class="dash-cal-strip">
-            <span>🍽️ <b>${eatenCal}</b> kcal</span>
-            ${burnCal ? `<span>🏃 <b>−${burnCal}</b> kcal</span>` : ''}
-            <span class="${deficit >= 0 ? 'good' : 'bad'}">🔥 <b>${deficit >= 0 ? `${deficit} açık` : `+${Math.abs(deficit)} fazla`}</b></span>
+            <span>Alınan <b>${eatenCal}</b> kcal</span>
+            ${burnCal ? `<span>Spor <b>−${burnCal}</b> kcal</span>` : ''}
+            <span class="${deficit >= 0 ? 'good' : 'bad'}"><b>${deficit >= 0 ? `${deficit} kcal açık` : `+${Math.abs(deficit)} kcal fazla`}</b></span>
           </div>` : ''}
-        ${todayLog.cheat ? `<p class="cheat-warn">⚠️ Bugün ${todayLog.cheat === 'heavy' ? 'ağır (-25p)' : 'hafif (-15p)'} kaçamak işlendi.</p>` : ''}
+        ${todayLog.cheat ? `<p class="cheat-warn">Bugün ${todayLog.cheat === 'heavy' ? 'ağır (−25p)' : 'hafif (−15p)'} kaçamak işlendi.</p>` : ''}
 
-        <button class="btn-primary" id="dash-go-meals" style="margin-top:12px">🍽️ Öğün, Su & Alışkanlık Gir</button>
+        <button class="btn-primary" id="dash-go-meals" style="margin-top:12px">Günlük Kayıt Ekle</button>
       </div>
 
       <!-- Haftalık Bonus Meydan Okuma -->
       <div class="card challenge-card ${myChalDone ? 'done' : ''}">
         <div class="row-between" style="margin-bottom:6px">
-          <span class="chal-tag">🎯 Hafta ${week.weekNo} Meydan Okuması</span>
-          <span class="chal-pts">+${Scoring.RULES.weeklyChallenge} puan</span>
+          <span class="chal-tag">Hafta ${week.weekNo} · Meydan Okuma</span>
+          <span class="chal-pts">+${Scoring.RULES.weeklyChallenge} p</span>
         </div>
         <h2 style="margin-bottom:4px">${week.title}</h2>
         <p class="muted small">${week.desc}</p>
@@ -179,34 +179,34 @@ const Dashboard = (() => {
             Tamamlayanlar: ${chalFinishers.map(p => `${p.avatar} <b>${escapeHtml(p.name)}</b>`).join(' · ')}
           </p>` : ''}
         <button type="button" class="${myChalDone ? 'btn-secondary' : 'btn-primary'}" id="btn-toggle-chal" style="margin-top:12px">
-          ${myChalDone ? '✅ Tamamlandı (+25p) · Geri Al' : '🔥 Görevi Tamamladım (+25p)'}
+          ${myChalDone ? 'Tamamlandı (+25p) · Geri Al' : 'Görevi Tamamladım (+25p)'}
         </button>
       </div>
 
       <!-- Haftalık AI Koç Raporu -->
       <div class="card coach-card">
         <div class="row-between" style="margin-bottom:8px">
-          <h2 style="margin:0">🤖 Haftalık AI Koç Raporu</h2>
+          <h2 style="margin:0">Haftalık Değerlendirme</h2>
           <button type="button" class="btn-chip" id="btn-ai-coach" ${coachLoading ? 'disabled' : ''}>
-            ${coachLoading ? '⏳ Hazırlanıyor...' : (coach ? '🔄 Yenile' : '✨ Yorumla')}
+            ${coachLoading ? 'Hazırlanıyor...' : (coach ? 'Yenile' : 'Rapor Oluştur')}
           </button>
         </div>
         ${coach ? `
-          <p class="small" style="line-height:1.45">${escapeHtml(coach.summary)}</p>
+          <p class="small" style="line-height:1.5">${escapeHtml(coach.summary)}</p>
           <div class="coach-tips">
-            <div><b>💪 Güçlü Yanın:</b> ${escapeHtml(coach.strength)}</div>
-            <div><b>🎯 Altın Tavsiye:</b> ${escapeHtml(coach.tip)}</div>
+            <div><b>Güçlü yanın:</b> ${escapeHtml(coach.strength)}</div>
+            <div><b>Önümüzdeki hafta:</b> ${escapeHtml(coach.tip)}</div>
           </div>` : `
-          <p class="muted small">Son 7 günlük öğünlerine, sporuna, suyuna ve kilona bakıp Gemini'den sana özel koç raporu al.</p>`}
+          <p class="muted small">Son 7 günlük öğün, spor, su ve tartı verilerine göre kişisel özet ve tek öneri oluştur.</p>`}
       </div>
 
       <!-- Kişisel Hedef Göstergesi (Puandan Bağımsız) -->
       <div class="card mini-body-card" id="dash-go-profile">
         <div class="row-between">
           <div>
-            <p class="muted small">Kişisel İdeal Kilo Göstergesi (Puana etki etmez)</p>
+            <p class="muted small">İdeal Kilo Göstergesi (puana etki etmez)</p>
             ${myAnalysis
-              ? `<p class="mini-body-val"><b>${myAnalysis.weight} kg</b> ➜ <span class="accent">${myAnalysis.idealWeight} kg</span> · %${myAnalysis.progress}</p>`
+              ? `<p class="mini-body-val"><b>${myAnalysis.weight} kg</b> → <span class="accent">${myAnalysis.idealWeight} kg</span> · %${myAnalysis.progress}</p>`
               : `<p class="mini-body-val">Yaş ve boyunu gir, hedefini görelim →</p>`}
           </div>
           <span class="chevron">›</span>
@@ -217,7 +217,7 @@ const Dashboard = (() => {
       <!-- 1 Yıllık Genel Maraton -->
       <div class="card year-card" id="dash-go-champions">
         <div class="row-between" style="margin-bottom:10px">
-          <h2 style="margin:0">🏆 ${year} Genel Maraton</h2>
+          <h2 style="margin:0">${year} Genel Toplam</h2>
           <span class="muted small">Detay ›</span>
         </div>
         <div class="year-grid">

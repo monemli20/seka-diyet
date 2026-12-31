@@ -6,19 +6,19 @@ const Meals = (() => {
   const $ = (s) => document.querySelector(s);
 
   const SLOTS = [
-    { id: 'breakfast', label: '🍳 Sabah' },
-    { id: 'lunch',     label: '🍽️ Öğle' },
-    { id: 'dinner',    label: '🌙 Akşam' },
-    { id: 'snack',     label: '🍎 Ara' },
+    { id: 'breakfast', label: 'Sabah' },
+    { id: 'lunch',     label: 'Öğle' },
+    { id: 'dinner',    label: 'Akşam' },
+    { id: 'snack',     label: 'Ara' },
   ];
   const EMOJIS = ['🔥', '💪', '👀', '🍔'];
 
   const SPORTS = [
-    { id: 'walk',     label: '🚶 Yürüyüş',  met: 4.3, stepMode: true },
-    { id: 'weights',  label: '🏋️ Ağırlık',  met: 5.5, stepMode: false },
-    { id: 'run',      label: '🏃 Koşu',     met: 9.0, stepMode: false },
-    { id: 'cardio',   label: '⚽ Spor/Maç', met: 7.5, stepMode: false },
-    { id: 'other',    label: '🔥 Diğer',    met: 5.0, stepMode: false },
+    { id: 'walk',     label: 'Yürüyüş',  met: 4.3, stepMode: true },
+    { id: 'weights',  label: 'Ağırlık',  met: 5.5, stepMode: false },
+    { id: 'run',      label: 'Koşu',     met: 9.0, stepMode: false },
+    { id: 'cardio',   label: 'Kardiyo',  met: 7.5, stepMode: false },
+    { id: 'other',    label: 'Diğer',    met: 5.0, stepMode: false },
   ];
 
   let selectedDate = null;
@@ -249,7 +249,7 @@ const Meals = (() => {
       <!-- Günlük Kalori, Kalori Açığı (Deficit) & Makrolar -->
       <div class="card cal-card">
         <div class="row-between" style="margin-bottom:10px">
-          <h2 style="margin:0">🔥 Kalori & Açık</h2>
+          <h2 style="margin:0">Günlük Kalori</h2>
           ${deficit != null
             ? `<span class="deficit-pill ${deficit >= 0 ? 'good' : 'bad'}">${deficit >= 0 ? `−${deficit} kcal açık` : `+${Math.abs(deficit)} kcal fazla`}</span>`
             : `<span class="muted small">Profilini doldur</span>`}
@@ -282,16 +282,16 @@ const Meals = (() => {
 
         <div class="macro-grid">
           <div class="macro-col">
-            <div class="row-between small"><span>🥩 Protein</span><b>${totalP}g</b></div>
+            <div class="row-between small"><span>Protein</span><b>${totalP}g</b></div>
             <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalP / proteinTarget) * 100))}%;background:#f43f5e"></div></div>
           </div>
           <div class="macro-col">
-            <div class="row-between small"><span>🍞 Karb</span><b>${totalC}g</b></div>
-            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalC / carbsTarget) * 100))}%;background:#facc15"></div></div>
+            <div class="row-between small"><span>Karb</span><b>${totalC}g</b></div>
+            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalC / carbsTarget) * 100))}%;background:#ff9f0a"></div></div>
           </div>
           <div class="macro-col">
-            <div class="row-between small"><span>🥑 Yağ</span><b>${totalF}g</b></div>
-            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalF / fatTarget) * 100))}%;background:#22d3ee"></div></div>
+            <div class="row-between small"><span>Yağ</span><b>${totalF}g</b></div>
+            <div class="progress thin"><div style="width:${Math.min(100, Math.round((totalF / fatTarget) * 100))}%;background:#38bdf8"></div></div>
           </div>
         </div>
       </div>
@@ -299,26 +299,26 @@ const Meals = (() => {
       <!-- Günlük Alışkanlık & Puanlama Kartı -->
       <div class="card">
         <div class="row-between" style="margin-bottom:12px">
-          <h2 style="margin:0">✅ Günlük Puanların</h2>
-          <span class="today-pts ${pts > 0 ? 'pos' : pts < 0 ? 'neg' : ''}">${pts > 0 ? '+' : ''}${pts} puan</span>
+          <h2 style="margin:0">Günlük Puan</h2>
+          <span class="today-pts ${pts > 0 ? 'pos' : pts < 0 ? 'neg' : ''}">${pts > 0 ? '+' : ''}${pts} p</span>
         </div>
 
         <!-- AI Onaylı Temiz Beslenme Kutusu (Elle tıklanamaz, tüm öğünler sonrası AI onaylar) -->
         <div class="clean-ai-box ${log.cleanMeals ? 'approved' : (log.aiDayVerified && !log.cleanMeals ? 'rejected' : '')}">
           <div class="row-between">
-            <span class="clean-ai-title">🥗 Temiz Beslenme <small class="muted">(AI Hakem Onaylı)</small></span>
-            <span class="clean-ai-pts">${log.cleanMeals ? '✓ +15p' : (log.aiDayVerified ? '✕ Onaylanmadı' : '🔒 +15p')}</span>
+            <span class="clean-ai-title">Temiz Beslenme <small class="muted">· AI Onaylı</small></span>
+            <span class="clean-ai-pts">${log.cleanMeals ? '✓ +15p' : (log.aiDayVerified ? 'Onaylanmadı' : '+15p')}</span>
           </div>
-          ${log.aiDayComment ? `<p class="small" style="margin-top:6px">🤖 ${escapeHtml(log.aiDayComment)}</p>` : `
+          ${log.aiDayComment ? `<p class="small muted" style="margin-top:6px">${escapeHtml(log.aiDayComment)}</p>` : `
             <p class="muted small" style="margin-top:5px">
               ${myMealsToday.length
-                ? `Bugün <b>${myMealsToday.length} öğün</b> kaydettin. Tüm öğünlerin bitince AI Hakeme onaylat.`
-                : 'Önce aşağıdan öğünlerini AI Hakeme yorumlatıp kaydet, gün sonunda onay al.'}
+                ? `Bugün <b>${myMealsToday.length} öğün</b> eklendi. Son öğünden sonra günü değerlendir.`
+                : 'Önce öğünlerini ekle, gün sonunda AI değerlendirmesiyle puanı aç.'}
             </p>`}
           <button type="button" class="btn-ai-day" id="btn-eval-day" ${(dayEvalLoading || !myMealsToday.length) ? 'disabled' : ''}>
             ${dayEvalLoading
-              ? '⏳ AI Hakem tüm günü inceliyor...'
-              : (log.cleanMeals ? '🔄 Günü Yeniden AI\'ya Değerlendir' : `🤖 Bugünkü ${myMealsToday.length || ''} Öğünü AI'ya Onaylat (+15p)`)}
+              ? 'Değerlendiriliyor...'
+              : (log.cleanMeals ? 'Günü Yeniden Değerlendir' : `Bugünkü ${myMealsToday.length || ''} Öğünü Değerlendir (+15p)`)}
           </button>
         </div>
 
@@ -334,27 +334,27 @@ const Meals = (() => {
         <!-- Hızlı Su Sayacı & Litre Girişi -->
         <div class="water-box ${log.water ? 'done' : ''}">
           <div class="row-between">
-            <span class="water-title">💧 Su Takibi <b>${waterLiters.toFixed(2).replace(/\.00$/, '')} / ${waterTarget} L</b></span>
+            <span class="water-title">Su Takibi <b>${waterLiters.toFixed(2).replace(/\.00$/, '')} / ${waterTarget} L</b></span>
             <span class="water-pts">${log.water ? '✓ +5p' : '+5p'}</span>
           </div>
           <div class="progress thin" style="margin:8px 0 10px"><div class="water-fill" style="width:${waterPct}%"></div></div>
           <div class="water-controls">
             <button type="button" class="w-btn" data-wadd="-0.25">−250 ml</button>
-            <button type="button" class="w-btn primary" data-wadd="0.25">+1 Bardak</button>
+            <button type="button" class="w-btn primary" data-wadd="0.25">+250 ml</button>
             <button type="button" class="w-btn primary" data-wadd="0.5">+500 ml</button>
           </div>
           <div class="water-manual">
-            <input id="water-input" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="${waterLiters || ''}" placeholder="Örn: 2.5 L" />
-            <button type="button" class="btn-chip" id="btn-water-set">Litre Kaydet</button>
+            <input id="water-input" type="number" inputmode="decimal" step="0.1" min="0" max="10" value="${waterLiters || ''}" placeholder="Litre gir (örn: 2.5)" />
+            <button type="button" class="btn-chip" id="btn-water-set">Kaydet</button>
           </div>
         </div>
 
         <div class="cheat-row">
           <button type="button" class="cheat-btn ${log.cheat === 'light' ? 'on' : ''}" data-cheat="light">
-            🍩 Hafif Kaçamak <b>-15p</b>
+            Hafif Kaçamak <b>−15p</b>
           </button>
           <button type="button" class="cheat-btn ${log.cheat === 'heavy' ? 'on' : ''}" data-cheat="heavy">
-            🍔 Ağır Kaçamak <b>-25p</b>
+            Ağır Kaçamak <b>−25p</b>
           </button>
         </div>
       </div>
@@ -363,10 +363,10 @@ const Meals = (() => {
       <div class="card">
         <div class="row-between">
           <div>
-            <h2 style="margin:0">🏃 Spor & Adım</h2>
-            <p class="muted small">${burnCal ? `Bugün <b>${burnCal} kcal</b> yaktın${totalSteps ? ` · ${totalSteps.toLocaleString('tr-TR')} adım` : ''}` : '30+ dk spor veya 8.000+ adım → +10p otomatik açılır'}</p>
+            <h2 style="margin:0">Spor & Adım</h2>
+            <p class="muted small">${burnCal ? `Bugün <b>${burnCal} kcal</b> yakıldı${totalSteps ? ` · ${totalSteps.toLocaleString('tr-TR')} adım` : ''}` : '30+ dk spor veya 8.000+ adım → +10p'}</p>
           </div>
-          <button type="button" class="btn-chip" id="btn-toggle-sport">${showSportForm ? '✕ Kapat' : '+ Spor Ekle'}</button>
+          <button type="button" class="btn-chip" id="btn-toggle-sport">${showSportForm ? 'Kapat' : '+ Ekle'}</button>
         </div>
 
         ${workouts.length ? `
@@ -421,10 +421,10 @@ const Meals = (() => {
       <!-- Öğün Ekleme Formu (Manuel + AI Hakem) -->
       <form class="card" id="form-meal" autocomplete="off">
         <div class="row-between" style="margin-bottom:10px">
-          <h2 style="margin:0">🍽️ Öğün Ekle</h2>
+          <h2 style="margin:0">Öğün Ekle</h2>
           ${Store.getApiKey()
-            ? `<span class="ai-ready-badge">🤖 AI Hakem Hazır</span>`
-            : `<button type="button" class="ai-setup-btn" id="btn-go-apikey">🔑 AI Anahtarı Ekle</button>`}
+            ? `<span class="ai-ready-badge">Analiz Hazır</span>`
+            : `<button type="button" class="ai-setup-btn" id="btn-go-apikey">API Anahtarı Ekle</button>`}
         </div>
 
         <div class="slot-row">
@@ -442,17 +442,17 @@ const Meals = (() => {
               <button type="button" class="photo-remove" id="btn-photo-remove" title="Fotoğrafı kaldır">✕</button>
             </div>` : `
             <label class="photo-drop" for="meal-photo-input">
-              <span>📸</span>
+              <span>📷</span>
               <div>
-                <b>Tabak Fotoğrafı Çek / Seç</b>
-                <p class="muted small">Otomatik küçültülür · Gemini AI yorumlar</p>
+                <b>Tabak Fotoğrafı Ekle</b>
+                <p class="muted small">Opsiyonel · Otomatik sıkıştırılır</p>
               </div>
             </label>`}
           <input type="file" id="meal-photo-input" accept="image/*" capture="environment" class="hidden" />
         </div>
 
         <button type="button" class="btn-ai ${aiLoading ? 'loading' : ''}" id="btn-ai-analyze" ${aiLoading ? 'disabled' : ''}>
-          ${aiLoading ? '⏳ AI Hakem tabağı inceliyor...' : (draftPhoto ? '🤖 Fotoğrafı AI Hakeme Yorumlat' : '🤖 Yazdığımı AI Hakeme Sor')}
+          ${aiLoading ? 'Analiz ediliyor...' : (draftPhoto ? 'Fotoğrafı Analiz Et' : 'Yazıyı Analiz Et')}
         </button>
 
         ${draftAI ? `
@@ -477,7 +477,7 @@ const Meals = (() => {
 
       <!-- Günün Akışı -->
       <div class="row-between" style="margin:18px 0 10px">
-        <h2 style="font-size:1.1rem">📜 Günün Akışı (${visibleMeals.length})</h2>
+        <h2 style="font-size:1rem">Günün Akışı (${visibleMeals.length})</h2>
         <div class="filter-pills">
           <button type="button" class="${feedFilter === 'all' ? 'sel' : ''}" data-filter="all">Tümü</button>
           <button type="button" class="${feedFilter === 'me' ? 'sel' : ''}" data-filter="me">Ben</button>

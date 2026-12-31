@@ -6,10 +6,10 @@ const Weight = (() => {
   const $ = (s) => document.querySelector(s);
 
   const METRICS = [
-    { id: 'pct',    label: '📉 % Fark', unit: '%',  desc: 'Başlangıca göre kilo değişimi (en adil kıyas)' },
-    { id: 'weight', label: '⚖️ Kilo',      unit: 'kg', desc: 'Haftalık tartı geçmişi (kg)' },
-    { id: 'waist',  label: '📏 Göbek',     unit: 'cm', desc: 'Bel / göbek çevresi incelmesi (cm)' },
-    { id: 'fat',    label: '🔥 Yağ %',     unit: '%',  desc: 'Diyetisyen / tartı yağ oranı (%)' },
+    { id: 'pct',    label: '% Fark', unit: '%',  desc: 'Başlangıca göre kilo değişimi' },
+    { id: 'weight', label: 'Kilo',   unit: 'kg', desc: 'Haftalık tartı geçmişi (kg)' },
+    { id: 'waist',  label: 'Bel',    unit: 'cm', desc: 'Bel çevresi ölçümü (cm)' },
+    { id: 'fat',    label: 'Yağ %',  unit: '%',  desc: 'Vücut yağ oranı (%)' },
   ];
 
   let activeMetric = 'pct';
@@ -185,7 +185,7 @@ const Weight = (() => {
 
       <!-- Haftalık Ölçüm Giriş Formu -->
       <form class="card" id="form-weight" autocomplete="off">
-        <h2>⚖️ Yeni Ölçüm Ekle</h2>
+        <h2>Yeni Ölçüm</h2>
         <p class="muted small" style="margin-bottom:12px">Kilonu girdiğinde Profil'deki İdeal Kilo göstergen de otomatik güncellenir. Yağ ve bel çevresi opsiyoneldir.</p>
 
         <div class="grid-2">
@@ -210,7 +210,7 @@ const Weight = (() => {
 
       <!-- Ölçüm Geçmişi -->
       <div class="row-between" style="margin:18px 0 10px">
-        <h2 style="font-size:1.1rem">📋 Ölçüm Geçmişi (${visibleWeights.length})</h2>
+        <h2 style="font-size:1rem">Ölçüm Geçmişi (${visibleWeights.length})</h2>
         <div class="filter-pills">
           <button type="button" class="${listFilter === 'all' ? 'sel' : ''}" data-wfilter="all">Tümü</button>
           <button type="button" class="${listFilter === 'me' ? 'sel' : ''}" data-wfilter="me">Ben</button>

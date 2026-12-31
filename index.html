@@ -3,43 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0f17" />
+  <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Seka Diyet" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <title>Seka Diyet 🔥 1 Yıllık Diyet Yarışı</title>
+  <title>Seka Diyet</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
   <!-- ============ GİRİŞ EKRANI ============ -->
   <section id="screen-login" class="screen active">
     <div class="login-wrap">
       <div class="brand">
-        <div class="brand-logo">🔥</div>
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2c.5 3.5-2 5.5-3.5 7.5A5.5 5.5 0 0 0 12 19a5.5 5.5 0 0 0 5.5-5.5c0-3.5-2-6.5-5.5-11.5z"/>
+          </svg>
+        </div>
         <h1>Seka Diyet</h1>
-        <p class="muted">1 yıllık diyet yarışı · Kaybeden ısmarlar 🍔</p>
+        <p class="muted">1 yıllık takip ve aylık rekabet</p>
       </div>
 
       <!-- Oyuncu seçimi -->
       <div id="login-pick">
-        <p class="label-center">Kimsin?</p>
+        <p class="label-center">Profil Seç</p>
         <div class="player-pick" id="player-pick"></div>
-        <button type="button" class="add-player-btn" id="btn-new-player">➕ Yeni Oyuncu Katıl</button>
+        <button type="button" class="add-player-btn" id="btn-new-player">+ Yeni Oyuncu Katıl</button>
       </div>
 
       <!-- Yeni oyuncu kayıt -->
       <form id="login-new" class="hidden card" autocomplete="off">
         <button type="button" class="link-btn" id="new-back" style="margin-bottom:8px">← Geri</button>
-        <h2 style="margin-bottom:12px">✨ Yarışa Katıl</h2>
+        <h2 style="margin-bottom:12px">Yarışa Katıl</h2>
         <label class="field"><span>İsim / Lakap</span>
           <input name="name" maxlength="20" required placeholder="Örn: Ahmet" /></label>
-        <div class="field"><span>Avatar Seç</span>
+        <div class="field"><span>Avatar</span>
           <div class="avatar-grid" id="new-avatar-grid"></div>
         </div>
         <div class="grid-2">
@@ -49,7 +53,7 @@
             <input name="pin2" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required placeholder="••••" /></label>
         </div>
         <p class="pin-error" id="new-error"></p>
-        <button type="submit" class="btn-primary" style="margin-top:6px">Katıl & Başla 🔥</button>
+        <button type="submit" class="btn-primary" style="margin-top:6px">Katıl</button>
       </form>
 
       <!-- PIN girişi -->
@@ -73,24 +77,43 @@
       <div class="topbar-user">
         <span class="avatar-sm" id="top-avatar"></span>
         <div>
-          <p class="muted small">Hoş geldin</p>
+          <p class="muted small" style="font-size:.72rem">Seka Diyet</p>
           <p class="topbar-name" id="top-name"></p>
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="sync-pill demo" id="sync-pill" title="Veritabanı durumu">🛠️ Demo</span>
-        <button class="icon-btn" id="btn-logout" title="Çıkış">🚪</button>
+        <span class="sync-pill demo" id="sync-pill" title="Veritabanı durumu">Demo</span>
+        <button class="icon-btn" id="btn-logout" title="Çıkış" aria-label="Çıkış">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </button>
       </div>
     </header>
 
     <main id="view" class="view"></main>
 
     <nav class="bottom-nav" id="bottom-nav">
-      <button data-view="home" class="active"><span>🏠</span><small>Ana Sayfa</small></button>
-      <button data-view="meals"><span>🍽️</span><small>Öğünler</small></button>
-      <button data-view="weight"><span>⚖️</span><small>Tartı</small></button>
-      <button data-view="champions"><span>🏆</span><small>Şampiyonlar</small></button>
-      <button data-view="profile"><span>👤</span><small>Profil</small></button>
+      <button data-view="home" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <small>Özet</small>
+      </button>
+      <button data-view="meals">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        <small>Günlük</small>
+      </button>
+      <button data-view="weight">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <small>Tartı</small>
+      </button>
+      <button data-view="champions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        <small>Takvim</small>
+      </button>
+      <button data-view="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <small>Profil</small>
+      </button>
     </nav>
   </section>
 
@@ -99,19 +122,19 @@
   <!-- Firebase SDK (compat — sıfır build ile GitHub Pages uyumlu) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=6"></script>
+  <script src="js/firebase-config.js?v=9"></script>
 
-  <script src="js/store.js?v=8"></script>
-  <script src="js/body.js?v=6"></script>
-  <script src="js/scoring.js?v=6"></script>
-  <script src="js/badges.js?v=6"></script>
-  <script src="js/ai.js?v=8"></script>
-  <script src="js/auth.js?v=6"></script>
-  <script src="js/dashboard.js?v=8"></script>
-  <script src="js/meals.js?v=8"></script>
-  <script src="js/weight.js?v=6"></script>
-  <script src="js/champions.js?v=6"></script>
-  <script src="js/profile.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/store.js?v=9"></script>
+  <script src="js/body.js?v=9"></script>
+  <script src="js/scoring.js?v=9"></script>
+  <script src="js/badges.js?v=9"></script>
+  <script src="js/ai.js?v=9"></script>
+  <script src="js/auth.js?v=9"></script>
+  <script src="js/dashboard.js?v=9"></script>
+  <script src="js/meals.js?v=9"></script>
+  <script src="js/weight.js?v=9"></script>
+  <script src="js/champions.js?v=9"></script>
+  <script src="js/profile.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

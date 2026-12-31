@@ -122,10 +122,10 @@ const App = (() => {
     const el = $('#sync-pill');
     if (!el) return;
     const map = {
-      live:       ['🟢 Canlı', 'live'],
-      connecting: ['⏳ Bağlanıyor', 'connecting'],
-      error:      ['🔴 Bağlantı Yok', 'error'],
-      demo:       ['🛠️ Demo', 'demo'],
+      live:       ['Canlı', 'live'],
+      connecting: ['Bağlanıyor', 'connecting'],
+      error:      ['Bağlantı Yok', 'error'],
+      demo:       ['Demo', 'demo'],
     };
     const [text, cls] = map[mode] || map.demo;
     el.textContent = text;
