@@ -229,13 +229,15 @@ const AI = (() => {
       throw new Error('Önce Profil sekmesinden ücretsiz Gemini API anahtarını kaydetmelisin.');
     }
     const prompt = [
-      'Sen samimi, esprili ama motive edici bir Türkçe diyet ve zindelik koçusun.',
+      'Sen samimi, esprili ama adil bir Türkçe diyet ve zindelik koçusun.',
       `Oyuncu: ${payload.name}`,
-      `Son 7 gün özeti: ${payload.cleanDays} temiz gün, ${payload.exerciseDays} spor günü, ${payload.waterDays} su hedefi günü, ${payload.cheats} kaçamak günü.`,
+      `Son 7 gün özeti: ${payload.loggedDays} aktif kayıt günü, ${payload.cleanDays} temiz gün, ${payload.lateRuleDays} gün 20:30 kuralı, ${payload.exerciseDays} spor günü, ${payload.waterDays} su hedefi günü, ${payload.cheats} kaçamak günü.`,
       payload.weightText ? `Kilo durumu: ${payload.weightText}` : '',
-      payload.mealsSample.length ? `Son öğünlerden örnekler: ${payload.mealsSample.join(' | ')}` : 'Son 7 günde öğün metni girilmemiş.',
+      payload.mealsSample.length ? `Son 7 günde yenilenler: ${payload.mealsSample.join(' | ')}` : 'Son 7 günde öğün metni girilmemiş.',
+      payload.challenge ? `BU HAFTANIN MEYDAN OKUMASI (+25 puan): "${payload.challenge.title}" — Kural: ${payload.challenge.desc}` : '',
+      payload.challenge ? 'ÖNEMLİ: Yukarıdaki 7 günlük verilere ve öğün listesine bakarak oyuncunun bu haftalık meydan okumayı gerçekten tamamlayıp tamamlamadığına karar ver (en az 3 aktif kayıt günü yoksa challengeCompleted=false olmalı).' : '',
       'SADECE şu JSON formatında yanıt ver (başka metin ekleme):',
-      '{"summary":"2 cümlelik samimi haftalık değerlendirme","strength":"1 kısa cümleyle bu haftaki en güçlü yanı","tip":"Gelecek hafta için 1 somut, uygulanabilir altın tavsiye"}',
+      '{"summary":"2 cümlelik samimi haftalık değerlendirme","strength":"1 kısa cümleyle bu haftaki en güçlü yanı","tip":"Gelecek hafta için 1 somut altın tavsiye","challengeCompleted":false,"challengeReason":"1 kısa cümleyle meydan okuma kararı"}',
     ].filter(Boolean).join('\n');
 
     const models = await discoverModels(apiKey);
@@ -270,6 +272,8 @@ const AI = (() => {
         summary: String(obj.summary || '').trim(),
         strength: String(obj.strength || '').trim(),
         tip: String(obj.tip || '').trim(),
+        challengeCompleted: !!obj.challengeCompleted,
+        challengeReason: String(obj.challengeReason || '').trim(),
         createdAt: new Date().toISOString(),
       };
     }

@@ -163,6 +163,40 @@ const Profile = (() => {
       </div>
 
       <div class="card">
+        <h2>Hatırlatıcı Bildirimler</h2>
+        <p class="muted small" style="margin-bottom:10px">
+          Öğün, su ve gün sonu saatlerinde hatırlatma al (zaten girmişsen rahatsız etmez).
+        </p>
+        ${(() => {
+          const rcfg = Reminders.loadConfig();
+          const active = rcfg.enabled && Reminders.getPermission() === 'granted';
+          return `
+            <div class="btn-row">
+              <button type="button" class="${active ? 'btn-secondary' : 'btn-primary'}" id="btn-rem-toggle">
+                ${active ? 'Bildirimler Açık · Kapat' : 'Bildirimleri Aç'}
+              </button>
+              <button type="button" class="btn-secondary" id="btn-rem-test">Test Gönder</button>
+            </div>
+            <div class="rem-list">
+              ${rcfg.slots.map(s => `
+                <div class="rem-row">
+                  <label class="rem-check">
+                    <input type="checkbox" data-rem-en="${s.id}" ${s.enabled ? 'checked' : ''} />
+                    <span>${s.label}</span>
+                  </label>
+                  <input type="time" class="rem-time" data-rem-time="${s.id}" value="${s.time}" />
+                </div>`).join('')}
+            </div>
+            <button type="button" class="btn-secondary" id="btn-rem-ics" style="margin-top:10px">
+              Telefon Takvimine Günlük Alarm Ekle (.ics)
+            </button>
+            <p class="muted small" style="margin-top:8px">
+              Not: Tarayıcı bildirimleri uygulama açıkken/arka plandayken çalışır. Telefon kapalıyken bile kesin çalması için üstteki <b>.ics Takvim Alarmı</b> dosyasını indirip takvimine ekleyebilirsin.
+            </p>`;
+        })()}
+      </div>
+
+      <div class="card">
         <h2>Apple Fitness Kestirmesi</h2>
         <p class="muted small">iPhone'daki <b>Kestirmeler</b> uygulamasıyla Apple Sağlık adım & aktif kalorini tek dokunuşla Seka Diyet'e aktarabilirsin:</p>
         <ol class="shortcut-steps">
@@ -267,6 +301,47 @@ const Profile = (() => {
         }
       } catch { st.textContent = '❌ İnternet bağlantısı yok ya da istek engellendi.'; }
     };
+
+    // Hatırlatıcı bildirim ayarları
+    const btnRemToggle = $('#btn-rem-toggle');
+    if (btnRemToggle) {
+      btnRemToggle.onclick = async () => {
+        const cfg = Reminders.loadConfig();
+        if (cfg.enabled && Reminders.getPermission() === 'granted') {
+          Reminders.disable();
+          toast('Bildirimler kapatıldı');
+          rerender();
+        } else {
+          try {
+            await Reminders.requestEnable();
+            toast('Bildirimler açıldı');
+            rerender();
+          } catch (err) {
+            toast(err.message || 'Bildirim açılamadı');
+          }
+        }
+      };
+    }
+    const btnRemTest = $('#btn-rem-test');
+    if (btnRemTest) {
+      btnRemTest.onclick = async () => {
+        try { await Reminders.sendTest(); toast('Test bildirimi gönderildi'); rerender(); }
+        catch (err) { toast(err.message || 'Bildirim gönderilemedi'); }
+      };
+    }
+    const btnRemIcs = $('#btn-rem-ics');
+    if (btnRemIcs) {
+      btnRemIcs.onclick = () => {
+        Reminders.downloadCalendarICS();
+        toast('Takvim alarmları indirildi (.ics)');
+      };
+    }
+    document.querySelectorAll('[data-rem-en]').forEach(chk => {
+      chk.onchange = () => { Reminders.updateSlot(chk.dataset.remEn, { enabled: chk.checked }); };
+    });
+    document.querySelectorAll('[data-rem-time]').forEach(inp => {
+      inp.onchange = () => { Reminders.updateSlot(inp.dataset.remTime, { time: inp.value }); toast('Saat güncellendi'); };
+    });
 
     const btnCopySc = $('#btn-copy-shortcut');
     if (btnCopySc) {

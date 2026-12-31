@@ -316,20 +316,29 @@ const Store = (() => {
       pushMeal(m);
     },
 
-    // Haftalık meydan okumalar: { "2026-W53": { month: "2026-12", completedBy: { p1: true } } }
+    // Haftalık meydan okumalar: { "2026-W53": { month: "2026-12", completedBy: { p1: true }, reasons: { p1: "..." } } }
     getChallenges: () => db.challenges || {},
     isChallengeDone(weekKey, playerId) {
       return !!db.challenges?.[weekKey]?.completedBy?.[playerId];
     },
-    toggleChallenge(weekKey, monthKey, playerId) {
+    getChallengeReason(weekKey, playerId) {
+      return db.challenges?.[weekKey]?.reasons?.[playerId] || '';
+    },
+    setChallengeResult(weekKey, monthKey, playerId, done, reason = '') {
       db.challenges = db.challenges || {};
-      const entry = db.challenges[weekKey] || { month: monthKey, completedBy: {} };
+      const entry = db.challenges[weekKey] || { month: monthKey, completedBy: {}, reasons: {} };
       entry.month = entry.month || monthKey;
       entry.completedBy = entry.completedBy || {};
-      entry.completedBy[playerId] = !entry.completedBy[playerId];
+      entry.reasons = entry.reasons || {};
+      entry.completedBy[playerId] = !!done;
+      if (reason) entry.reasons[playerId] = reason;
       db.challenges[weekKey] = entry;
       pushState();
       return !!entry.completedBy[playerId];
+    },
+    toggleChallenge(weekKey, monthKey, playerId) {
+      const next = !this.isChallengeDone(weekKey, playerId);
+      return this.setChallengeResult(weekKey, monthKey, playerId, next);
     },
 
     // Aylık şampiyonluklar

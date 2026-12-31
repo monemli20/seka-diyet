@@ -77,6 +77,7 @@ const Dashboard = (() => {
 
     const week = Scoring.getWeekInfo();
     const myChalDone = Store.isChallengeDone(week.weekKey, me);
+    const myChalReason = Store.getChallengeReason(week.weekKey, me);
     const chalFinishers = players.filter(p => Store.isChallengeDone(week.weekKey, p.id));
     const waterTarget = myAnalysis?.water || 2.5;
     const waterLiters = Math.round((todayLog.waterLiters || (todayLog.water ? waterTarget : 0)) * 100) / 100;
@@ -166,38 +167,30 @@ const Dashboard = (() => {
         <button class="btn-primary" id="dash-go-meals" style="margin-top:12px">Günlük Kayıt Ekle</button>
       </div>
 
-      <!-- Haftalık Bonus Meydan Okuma -->
+      <!-- Haftalık Bonus Meydan Okuma & AI Değerlendirme (Tek Birleşik Akış) -->
       <div class="card challenge-card ${myChalDone ? 'done' : ''}">
         <div class="row-between" style="margin-bottom:6px">
-          <span class="chal-tag">Hafta ${week.weekNo} · Meydan Okuma</span>
-          <span class="chal-pts">+${Scoring.RULES.weeklyChallenge} p</span>
+          <span class="chal-tag">Hafta ${week.weekNo} · Meydan Okuma · AI Onaylı</span>
+          <span class="chal-pts">${myChalDone ? '✓ +25p' : `+${Scoring.RULES.weeklyChallenge}p`}</span>
         </div>
         <h2 style="margin-bottom:4px">${week.title}</h2>
         <p class="muted small">${week.desc}</p>
+        ${myChalReason ? `<p class="small" style="margin-top:8px;color:${myChalDone ? 'var(--green)' : 'var(--muted)'}">${escapeHtml(myChalReason)}</p>` : ''}
         ${chalFinishers.length ? `
           <p class="small" style="margin-top:8px">
             Tamamlayanlar: ${chalFinishers.map(p => `${p.avatar} <b>${escapeHtml(p.name)}</b>`).join(' · ')}
           </p>` : ''}
-        <button type="button" class="${myChalDone ? 'btn-secondary' : 'btn-primary'}" id="btn-toggle-chal" style="margin-top:12px">
-          ${myChalDone ? 'Tamamlandı (+25p) · Geri Al' : 'Görevi Tamamladım (+25p)'}
-        </button>
-      </div>
 
-      <!-- Haftalık AI Koç Raporu -->
-      <div class="card coach-card">
-        <div class="row-between" style="margin-bottom:8px">
-          <h2 style="margin:0">Haftalık Değerlendirme</h2>
-          <button type="button" class="btn-chip" id="btn-ai-coach" ${coachLoading ? 'disabled' : ''}>
-            ${coachLoading ? 'Hazırlanıyor...' : (coach ? 'Yenile' : 'Rapor Oluştur')}
-          </button>
-        </div>
         ${coach ? `
-          <p class="small" style="line-height:1.5">${escapeHtml(coach.summary)}</p>
           <div class="coach-tips">
+            <div>${escapeHtml(coach.summary)}</div>
             <div><b>Güçlü yanın:</b> ${escapeHtml(coach.strength)}</div>
             <div><b>Önümüzdeki hafta:</b> ${escapeHtml(coach.tip)}</div>
-          </div>` : `
-          <p class="muted small">Son 7 günlük öğün, spor, su ve tartı verilerine göre kişisel özet ve tek öneri oluştur.</p>`}
+          </div>` : ''}
+
+        <button type="button" class="${myChalDone ? 'btn-secondary' : 'btn-primary'}" id="btn-ai-coach" style="margin-top:12px" ${coachLoading ? 'disabled' : ''}>
+          ${coachLoading ? 'Hafta değerlendiriliyor...' : (coach ? 'Haftalık Raporu & Görevi Yenile' : 'Haftamı Yorumla & Görevi Onayla (+25p)')}
+        </button>
       </div>
 
       <!-- Kişisel Hedef Göstergesi (Puandan Bağımsız) -->
@@ -236,27 +229,18 @@ const Dashboard = (() => {
     $('#dash-go-profile').onclick = () => navigate('profile');
     $('#dash-go-champions').onclick = () => navigate('champions');
 
-    const btnChal = $('#btn-toggle-chal');
-    if (btnChal) {
-      btnChal.onclick = () => {
-        const week = Scoring.getWeekInfo();
-        const done = Store.toggleChallenge(week.weekKey, week.monthKey, me);
-        toast(done ? 'Haftalık meydan okuma tamamlandı! +25 puan 🎯' : 'Meydan okuma geri alındı');
-        rerender();
-      };
-    }
-
     const btnCoach = $('#btn-ai-coach');
     if (btnCoach) {
       btnCoach.onclick = async () => {
         if (!Store.getApiKey()) {
-          toast('Önce Profil sekmesinden Gemini API anahtarını gir 🔑');
+          toast('Önce Profil sekmesinden Gemini anahtarını gir');
           return;
         }
         coachLoading = true;
         rerender();
         try {
           const p = Store.getPlayer(me);
+          const week = Scoring.getWeekInfo();
           const dates = [];
           const now = new Date();
           for (let i = 0; i < 7; i++) {
@@ -264,25 +248,32 @@ const Dashboard = (() => {
             dates.push(Scoring.toDateStr(d));
           }
           const logs = dates.map(d => Store.getDayLog(me, d));
+          const allMyMeals = Store.getMeals().filter(m => m.playerId === me && dates.includes(m.date));
+          const loggedDays = dates.filter((d, i) =>
+            allMyMeals.some(m => m.date === d) || logs[i].cleanMeals || logs[i].exercise || logs[i].water
+          ).length;
           const cleanDays = logs.filter(l => Scoring.isCleanDay(l)).length;
+          const lateRuleDays = logs.filter(l => l.noLateEating).length;
           const exerciseDays = logs.filter(l => l.exercise).length;
           const waterDays = logs.filter(l => l.water).length;
           const cheats = logs.filter(l => l.cheat).length;
-          const mealsSample = Store.getMeals()
-            .filter(m => m.playerId === me && dates.includes(m.date))
-            .slice(-6)
-            .map(m => m.text);
+          const mealsSample = allMyMeals.slice(-12).map(m => `${m.date}: ${m.text}`);
           const curW = Store.getCurrentWeight(me);
           const startW = p.profile?.startWeight;
           const weightText = curW && startW ? `Başlangıç ${startW} kg, güncel ${curW} kg` : '';
 
           const report = await AI.generateWeeklyReport({
-            name: p.name, cleanDays, exerciseDays, waterDays, cheats, mealsSample, weightText,
+            name: p.name, loggedDays, cleanDays, lateRuleDays, exerciseDays, waterDays, cheats,
+            mealsSample, weightText, challenge: { title: week.title, desc: week.desc },
           });
           saveCoach(me, report);
-          toast('Haftalık AI Koç raporun hazır! 🤖');
+          // Haftalık meydan okumayı AI kararına göre otomatik güncelle (+25p)
+          Store.setChallengeResult(week.weekKey, week.monthKey, me, report.challengeCompleted, report.challengeReason);
+          toast(report.challengeCompleted
+            ? 'Rapor hazır · Haftalık meydan okuma AI ile onaylandı (+25p)!'
+            : 'Haftalık raporun hazır');
         } catch (err) {
-          toast(err.message || 'AI Koç raporu oluşturulamadı');
+          toast(err.message || 'Haftalık rapor oluşturulamadı');
         } finally {
           coachLoading = false;
           rerender();

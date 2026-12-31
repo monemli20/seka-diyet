@@ -803,3 +803,16 @@ a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; 
 }
 .quick-save-btn { width: auto; padding: 8px 18px; font-size: .84rem; }
 .link-inline { color: var(--text); text-decoration: underline; font-size: inherit; }
+
+/* ---------- Hatırlatıcı Bildirim Ayarları ---------- */
+.rem-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.rem-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--border);
+}
+.rem-check { display: flex; align-items: center; gap: 8px; font-size: .84rem; cursor: pointer; }
+.rem-check input { width: 15px; height: 15px; accent-color: var(--text); }
+.rem-time {
+  background: var(--card); color: var(--text); border: 1px solid var(--border-strong);
+  border-radius: 8px; padding: 4px 8px; font-size: .82rem; font-family: inherit;
+}

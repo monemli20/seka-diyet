@@ -158,6 +158,9 @@ const App = (() => {
     const session = Store.getSession();
     if (session && Store.getPlayer(session)) enterApp(session);
 
+    // Akıllı öğün/su/gün sonu hatırlatıcılarını başlat
+    if (typeof Reminders !== 'undefined') Reminders.start();
+
     // PWA Service Worker kaydı (GitHub Pages / HTTPS üzerinde)
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
