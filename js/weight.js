@@ -14,6 +14,8 @@ const Weight = (() => {
 
   let activeMetric = 'pct';
   let listFilter = 'all'; // 'all' | 'me'
+  let calDate = new Date(); // Kalori açığı takvim ayı
+  let selectedCalDay = null;
 
   const round1 = (n) => Math.round(n * 10) / 10;
   const fmtSigned = (n, unit = '') => (n > 0 ? `+${n}` : `${n}`) + unit;
@@ -55,6 +57,113 @@ const Weight = (() => {
   function shortDate(dateStr) {
     const [, m, d] = dateStr.split('-');
     return `${d}.${m}`;
+  }
+
+  function formatCompactKcal(n) {
+    const abs = Math.abs(n);
+    const sign = n > 0 ? '−' : '+';
+    if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}k`;
+    return `${sign}${abs}`;
+  }
+
+  // Aylık Kalori Açığı Takvimi (Yeşil = açık var, Kırmızı = açık yok / fazla)
+  function renderDeficitCalendar(me) {
+    const p = Store.getPlayer(me);
+    const analysis = Body.analyze(p.profile, Store.getCurrentWeight(me));
+    const y = calDate.getFullYear();
+    const m = calDate.getMonth();
+    const ym = `${y}-${String(m + 1).padStart(2, '0')}`;
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    // Pazartesi = 0 ... Pazar = 6
+    const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
+    const todayStr = Scoring.toDateStr();
+
+    if (!analysis) {
+      return `
+        <div class="card">
+          <h2>Kalori Açığı Takvimi</h2>
+          <p class="muted small">Günlük kalori açığını takvimde görmek için Profil'den yaş, boy ve kilonu gir.</p>
+        </div>`;
+    }
+
+    const mealsByDate = {};
+    Store.getMeals()
+      .filter(x => x.playerId === me && x.date && x.date.startsWith(ym))
+      .forEach(x => {
+        mealsByDate[x.date] = (mealsByDate[x.date] || 0) + (x.calories || 0);
+      });
+
+    let totalDeficit = 0;
+    let loggedDays = 0;
+    let greenDays = 0;
+    let selectedDetail = null;
+
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push('<div class="dcal-cell empty"></div>');
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${ym}-${String(d).padStart(2, '0')}`;
+      const eaten = mealsByDate[ds];
+      const hasMeal = eaten !== undefined;
+      const log = Store.getDayLog(me, ds);
+      const burn = log.burnCalories || 0;
+      const isToday = ds === todayStr;
+
+      if (hasMeal) {
+        const deficit = Math.round(analysis.tdee + burn - eaten);
+        totalDeficit += deficit;
+        loggedDays++;
+        if (deficit > 0) greenDays++;
+        const tone = deficit > 0 ? 'good' : 'bad';
+        const isSel = selectedCalDay === ds;
+        if (isSel) selectedDetail = { ds, eaten, burn, deficit };
+        cells.push(`
+          <button type="button" class="dcal-cell ${tone} ${isToday ? 'today' : ''} ${isSel ? 'sel' : ''}" data-calday="${ds}">
+            <span class="dcal-num">${d}</span>
+            <span class="dcal-val">${formatCompactKcal(deficit)}</span>
+          </button>`);
+      } else {
+        cells.push(`
+          <div class="dcal-cell none ${isToday ? 'today' : ''}">
+            <span class="dcal-num">${d}</span>
+          </div>`);
+      }
+    }
+
+    const estKg = Math.round((totalDeficit / 7700) * 100) / 100;
+
+    return `
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px">
+          <h2 style="margin:0">Kalori Açığı Takvimi</h2>
+          <div class="dcal-nav">
+            <button type="button" class="dcal-arrow" id="dcal-prev">‹</button>
+            <span>${Scoring.formatMonthLabel(ym)}</span>
+            <button type="button" class="dcal-arrow" id="dcal-next">›</button>
+          </div>
+        </div>
+
+        <div class="dcal-summary">
+          <span>${loggedDays ? `${loggedDays} gün kayıt · ${greenDays} yeşil` : 'Henüz bu ay öğün kaydı yok'}</span>
+          ${loggedDays ? `<b class="${totalDeficit >= 0 ? 'good' : 'bad'}">
+            ${totalDeficit >= 0 ? `−${totalDeficit.toLocaleString('tr-TR')} kcal (~${estKg} kg)` : `+${Math.abs(totalDeficit).toLocaleString('tr-TR')} kcal`}
+          </b>` : ''}
+        </div>
+
+        <div class="dcal-weekdays">
+          <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+        </div>
+        <div class="dcal-grid">${cells.join('')}</div>
+
+        ${selectedDetail ? `
+          <div class="dcal-detail">
+            <b>${selectedDetail.ds}</b> · Alınan ${selectedDetail.eaten} kcal
+            ${selectedDetail.burn ? ` · Spor −${selectedDetail.burn} kcal` : ''} ·
+            <b style="color:${selectedDetail.deficit > 0 ? 'var(--green)' : 'var(--red)'}">
+              ${selectedDetail.deficit > 0 ? `−${selectedDetail.deficit} kcal açık` : `+${Math.abs(selectedDetail.deficit)} kcal fazla`}
+            </b>
+          </div>` : ''}
+      </div>`;
   }
 
   // Bağımsız, hafif, koyu temalı SVG çizgi grafik
@@ -183,6 +292,8 @@ const Weight = (() => {
         ${renderChart(players, activeMetric)}
       </div>
 
+      ${renderDeficitCalendar(me)}
+
       <!-- Haftalık Ölçüm Giriş Formu -->
       <form class="card" id="form-weight" autocomplete="off">
         <h2>Yeni Ölçüm</h2>
@@ -250,6 +361,13 @@ const Weight = (() => {
   function bind(me, { rerender, toast }) {
     document.querySelectorAll('[data-metric]').forEach(b => {
       b.onclick = () => { activeMetric = b.dataset.metric; rerender(); };
+    });
+    const prevBtn = $('#dcal-prev');
+    if (prevBtn) prevBtn.onclick = () => { calDate = new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1); selectedCalDay = null; rerender(); };
+    const nextBtn = $('#dcal-next');
+    if (nextBtn) nextBtn.onclick = () => { calDate = new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1); selectedCalDay = null; rerender(); };
+    document.querySelectorAll('[data-calday]').forEach(b => {
+      b.onclick = () => { selectedCalDay = selectedCalDay === b.dataset.calday ? null : b.dataset.calday; rerender(); };
     });
     document.querySelectorAll('[data-wfilter]').forEach(b => {
       b.onclick = () => { listFilter = b.dataset.wfilter; rerender(); };
