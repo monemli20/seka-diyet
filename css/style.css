@@ -760,3 +760,46 @@ a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; 
 @media (min-width: 700px) {
   .bottom-nav { max-width: 560px; margin: 0 auto 14px; border-radius: 18px; border: 1px solid var(--border-strong); }
 }
+
+/* ---------- Sadeleştirilmiş Günlük Ekranı (2 Kart + Sekmeler) ---------- */
+.auto-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.auto-chip {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; border-radius: 10px;
+  background: var(--bg-2); border: 1px solid var(--border); color: var(--muted);
+  transition: border-color .15s, color .15s;
+}
+.auto-chip span { font-size: .7rem; font-weight: 500; }
+.auto-chip b { font-size: .8rem; font-weight: 700; color: var(--text); }
+.auto-chip.on { border-color: rgba(48, 209, 88, .45); color: var(--text); }
+.auto-chip.on b { color: var(--green); }
+.auto-chip.bad { border-color: rgba(255, 69, 58, .45); }
+.auto-chip.bad b { color: var(--red); }
+
+.day-approve-bar { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+.add-tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  padding: 4px; border-radius: 11px; background: var(--bg-2); border: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.add-tabs button {
+  padding: 8px 6px; border-radius: 8px; font-size: .8rem; font-weight: 600;
+  color: var(--muted); transition: background .15s, color .15s;
+}
+.add-tabs button.sel { background: var(--card-2); color: var(--text); }
+
+.quick-meal-box {
+  margin-top: 10px; border-radius: 12px; background: var(--bg-2);
+  border: 1px solid var(--border); padding: 10px 12px;
+}
+.quick-meal-box textarea {
+  width: 100%; background: transparent; border: none; outline: none; color: var(--text);
+  font-size: .92rem; line-height: 1.45; resize: none;
+}
+.quick-meal-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+}
+.quick-save-btn { width: auto; padding: 8px 18px; font-size: .84rem; }
+.link-inline { color: var(--text); text-decoration: underline; font-size: inherit; }
